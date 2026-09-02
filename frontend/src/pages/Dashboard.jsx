@@ -29,10 +29,28 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const [wishes, setWishes] = useState({ birthdays: [], anniversaries: [] })
   const [announcements, setAnnouncements] = useState([])
+  const [officers, setOfficers] = useState([])
 
   useEffect(() => {
     api.getBirthdaysToday().then(setWishes).catch(() => {})
     api.getAnnouncements().then((list) => setAnnouncements(list.slice(0, 3))).catch(() => {})
+    api.getMembers().then((list) => {
+      const roleLabels = [
+        { key: 'PRESIDENT', label: t('president') },
+        { key: 'SECRETARY',  label: t('secretary') },
+        { key: 'TREASURER', label: t('treasurer') },
+      ]
+      setOfficers(roleLabels.map((r) => {
+        const found = list.find((m) => m.committeeRole === r.key)
+        return { ...r, member: found || null }
+      }))
+    }).catch(() => {
+      setOfficers([
+        { key: 'PRESIDENT', label: t('president'), member: null },
+        { key: 'SECRETARY',  label: t('secretary'),  member: null },
+        { key: 'TREASURER', label: t('treasurer'), member: null },
+      ])
+    })
   }, [])
 
   return (
@@ -40,9 +58,19 @@ export default function Dashboard() {
       <div className="topbar">
         <div>
           <h1>{t('app_name')}</h1>
-          <p className="subtitle">{member ? `${member.full_name} · ${member.designation || ''}` : ''}</p>
+          <p className="subtitle">{[member?.employeeId, member?.department].filter(Boolean).join(' · ')}</p>
         </div>
-        <img src={member?.photo_url || dora} alt="Profile" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', marginLeft: 'auto', flexShrink: 0 }} />
+        <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, flexShrink: 0 }}>
+          <img
+            src={member?.profilePhotoUrl || dora}
+            alt="Profile"
+            onError={(e) => { e.currentTarget.src = dora }}
+            style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.6)', flexShrink: 0 }}
+          />
+          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)', fontWeight: 600, maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {member?.fullName || ''}
+          </span>
+        </div>
       </div>
 
       {(wishes.birthdays.length > 0 || wishes.anniversaries.length > 0) && (
@@ -56,6 +84,31 @@ export default function Dashboard() {
           ))}
           {wishes.anniversaries.map((m) => (
             <p key={m.id} style={{ margin: '6px 0 0', fontSize: 13 }}>💍 Happy Anniversary, {m.full_name}!</p>
+          ))}
+        </div>
+      )}
+
+      {officers.length > 0 && (
+        <div style={{ display: 'flex', gap: 10, padding: '12px 16px 0' }}>
+          {officers.map((o) => (
+            <div key={o.key} className="card" style={{ flex: 1, margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '14px 8px', gap: 6 }}>
+              <img
+                src={o.member?.profilePhotoUrl || dora}
+                alt={o.label}
+                onError={(e) => { e.currentTarget.src = dora }}
+                style={{ width: 52, height: 52, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--color-primary)' }}
+              />
+              <p style={{ fontSize: 13, fontWeight: 700, margin: 0, textAlign: 'center', lineHeight: 1.2 }}>
+                {o.member?.fullName || '—'}
+              </p>
+              <span style={{
+                fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5,
+                background: o.key === 'PRESIDENT' ? '#e8790a' : o.key === 'SECRETARY' ? '#0284c7' : '#16a34a',
+                color: '#fff', borderRadius: 10, padding: '2px 10px',
+              }}>
+                {o.label}
+              </span>
+            </div>
           ))}
         </div>
       )}

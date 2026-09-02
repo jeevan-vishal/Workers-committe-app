@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Camera } from 'lucide-react'
+import { Camera, Check, Pencil, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
 
@@ -8,10 +8,17 @@ export default function Settings() {
   const { t, i18n } = useTranslation()
   const { member, signOut, theme, setTheme, refreshMember } = useAuth()
   const fileRef = useRef(null)
-  const [photo, setPhoto] = useState(member?.photo_url || '')
+  const [photo, setPhoto] = useState(member?.profilePhotoUrl || '')
   const [uploading, setUploading] = useState(false)
   const [msg, setMsg] = useState('')
   const [isError, setIsError] = useState(false)
+  const [editingName, setEditingName] = useState(false)
+  const [nameInput, setNameInput] = useState('')
+  const [savingName, setSavingName] = useState(false)
+
+  useEffect(() => {
+    setPhoto(member?.profilePhotoUrl || '')
+  }, [member?.profilePhotoUrl])
 
   async function onPick(e) {
     const file = e.target.files?.[0]
@@ -32,6 +39,27 @@ export default function Settings() {
     }
   }
 
+  function startEditName() {
+    setNameInput(member?.fullName || '')
+    setEditingName(true); setMsg('')
+  }
+
+  async function saveName(e) {
+    e.preventDefault()
+    if (!nameInput.trim()) return
+    setSavingName(true); setMsg('')
+    try {
+      await api.updateMyProfile({ fullName: nameInput.trim() })
+      await refreshMember()
+      setEditingName(false)
+      setMsg(t('name_updated')); setIsError(false)
+    } catch (err) {
+      setMsg(err.message); setIsError(true)
+    } finally {
+      setSavingName(false)
+    }
+  }
+
   function changeLanguage(lang) {
     i18n.changeLanguage(lang)
     localStorage.setItem('lang', lang)
@@ -45,15 +73,36 @@ export default function Settings() {
         <div style={{
           width: 56, height: 56, borderRadius: '50%', background: 'var(--color-primary)',
           color: 'var(--color-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontWeight: 700, fontSize: 20, overflow: 'hidden', position: 'relative',
+          fontWeight: 700, fontSize: 20, overflow: 'hidden', position: 'relative', flexShrink: 0,
         }}>
           {photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : member?.full_name?.[0]}
+            : member?.fullName?.[0]}
         </div>
         <div style={{ flex: 1 }}>
-          <strong>{member?.full_name}</strong>
+          {editingName ? (
+            <form onSubmit={saveName} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <input className="input" value={nameInput} autoFocus
+                     onChange={(e) => setNameInput(e.target.value)} required />
+              <button type="submit" className="btn btn-primary" style={{ fontSize: 12, padding: '6px 10px' }}
+                      disabled={savingName}>
+                <Check size={14} />
+              </button>
+              <button type="button" className="btn btn-outline" style={{ fontSize: 12, padding: '6px 10px' }}
+                      onClick={() => setEditingName(false)}>
+                <X size={14} />
+              </button>
+            </form>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <strong>{member?.fullName}</strong>
+              <button className="btn btn-outline" style={{ fontSize: 12, padding: '4px 8px' }}
+                      onClick={startEditName} aria-label={t('edit_name')}>
+                <Pencil size={13} /> {t('edit')}
+              </button>
+            </div>
+          )}
           <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '2px 0 0' }}>
-            {member?.employee_id} · {member?.designation}
+            {member?.employeeId}{member?.department ? ` · ${member.department}` : ''}
           </p>
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPick} />

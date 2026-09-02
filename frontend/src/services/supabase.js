@@ -65,7 +65,7 @@ const authStub = {
 async function fetchProfile() {
   const session = readSession()
   const token = session?.access_token
-  const res = await fetch(`${API_BASE}/api/members/me`, {
+  const res = await fetch(`${API_BASE}/api/members/profile`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   })
   if (!res.ok) return { data: null, error: new Error('Could not load profile') }
