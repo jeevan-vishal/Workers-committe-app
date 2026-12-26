@@ -1,6 +1,7 @@
 package com.workerscommittee.committee_backend.service;
 
 import com.workerscommittee.committee_backend.dto.*;
+import com.workerscommittee.committee_backend.entity.CommitteeRole;
 import com.workerscommittee.committee_backend.entity.Language;
 import com.workerscommittee.committee_backend.entity.Member;
 import com.workerscommittee.committee_backend.entity.Role;
@@ -15,7 +16,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,11 +30,16 @@ public class MemberServiceImpl implements MemberService {
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final ResendEmailService resendEmailService;
 
     @Override
     public MemberResponseDto registerMember(MemberRequestDto requestDto) {
         if (memberRepository.existsByEmployeeId(requestDto.getEmployeeId())) {
             throw new RuntimeException("Employee ID already exists!");
+        }
+        String email = requestDto.getEmail() == null ? null : requestDto.getEmail().trim();
+        if (email != null && !email.isBlank() && memberRepository.existsByEmail(email)) {
+            throw new RuntimeException("Email already exists!");
         }
 
         Role role = Role.MEMBER;
@@ -46,14 +56,17 @@ public class MemberServiceImpl implements MemberService {
                 .fullName(requestDto.getFullName())
                 .department(requestDto.getDepartment())
                 .phoneNumber(requestDto.getPhoneNumber())
+                .email(email == null || email.isBlank() ? null : email)
                 // Hash the password right here!
                 .passwordHash(passwordEncoder.encode(requestDto.getPassword()))
                 // Default to MEMBER when the client omits or sends a lowercase role
                 .role(role)
                 .preferredLanguage(requestDto.getPreferredLanguage())
+                .dateOfBirth(requestDto.getDateOfBirth())
                 .build();
 
         Member savedMember = memberRepository.save(member);
+        resendEmailService.sendWelcomeEmail(savedMember);
         return mapToResponseDto(savedMember);
     }
 
@@ -66,9 +79,74 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public List<MemberResponseDto> getAllMembers() {
-        return memberRepository.findAll().stream()
+        return memberRepository.findByIsActiveTrue().stream()
                 .map(this::mapToResponseDto)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<MemberResponseDto> searchMembers(String query) {
+        if (query == null || query.isBlank()) {
+            return getAllMembers();
+        }
+        return memberRepository.searchMembers(query.trim()).stream()
+                .map(this::mapToResponseDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public MemberResponseDto updateMemberRole(Long id, String role) {
+        if (role == null || role.isBlank()) {
+            throw new RuntimeException("Role is required");
+        }
+        Role newRole;
+        try {
+            newRole = Role.valueOf(role.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new RuntimeException("Invalid role: " + role);
+        }
+
+        Member member = memberRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Member not found"));
+        member.setRole(newRole);
+        return mapToResponseDto(memberRepository.save(member));
+    }
+
+    @Override
+    public MemberResponseDto updateCommitteeRole(Long id, String committeeRole) {
+        Member member = memberRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Member not found"));
+
+        CommitteeRole newRole = null;
+        if (committeeRole != null && !committeeRole.isBlank()) {
+            String clean = committeeRole.trim().toUpperCase();
+            if (!clean.equals("NONE")) {
+                try {
+                    newRole = CommitteeRole.valueOf(clean);
+                } catch (IllegalArgumentException e) {
+                    throw new RuntimeException("Invalid committee role: " + committeeRole);
+                }
+            }
+        }
+
+        if (newRole != null) {
+            // Remove this role from any other member who currently holds it
+            CommitteeRole targetRole = newRole;
+            memberRepository.findByIsActiveTrue().stream()
+                .filter(m -> m.getCommitteeRole() == targetRole && !m.getId().equals(member.getId()))
+                .forEach(m -> { m.setCommitteeRole(null); memberRepository.save(m); });
+        }
+
+        member.setCommitteeRole(newRole);
+        return mapToResponseDto(memberRepository.save(member));
+    }
+
+    @Override
+    public void removeMember(Long id) {
+        Member member = memberRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Member not found"));
+        member.setActive(false);
+        memberRepository.save(member);
     }
 
     @Override
@@ -76,6 +154,11 @@ public class MemberServiceImpl implements MemberService {
         // 1. Find the member by Employee ID
         Member member = memberRepository.findByEmployeeId(loginRequest.getEmployeeId())
                 .orElseThrow(() -> new RuntimeException("Invalid Employee ID or Password"));
+
+        // 1b. Reject deactivated accounts
+        if (!member.isActive()) {
+            throw new RuntimeException("Your account has been deactivated. Contact an admin.");
+        }
 
         // 2. Check if the password matches the hash
         if (!passwordEncoder.matches(loginRequest.getPassword(), member.getPasswordHash())) {
@@ -95,10 +178,12 @@ public class MemberServiceImpl implements MemberService {
         dto.setFullName(member.getFullName());
         dto.setDepartment(member.getDepartment());
         dto.setPhoneNumber(member.getPhoneNumber());
+        dto.setEmail(member.getEmail());
         dto.setRole(member.getRole());
         dto.setCommitteeRole(member.getCommitteeRole());
         dto.setPreferredLanguage(member.getPreferredLanguage());
         dto.setProfilePhotoUrl(member.getProfilePhotoUrl());
+        dto.setDateOfBirth(member.getDateOfBirth());
         return dto;
     }
 
@@ -121,11 +206,24 @@ public class MemberServiceImpl implements MemberService {
         if (requestDto.getPhoneNumber() != null) {
             member.setPhoneNumber(requestDto.getPhoneNumber());
         }
+        if (requestDto.getEmail() != null) {
+            String email = requestDto.getEmail().trim();
+            if (!email.isBlank() && memberRepository.existsByEmailAndEmployeeIdNot(email, employeeId)) {
+                throw new RuntimeException("Email already exists!");
+            }
+            member.setEmail(email.isBlank() ? null : email);
+        }
         if (requestDto.getPreferredLanguage() != null) {
             member.setPreferredLanguage(requestDto.getPreferredLanguage());
         }
         if (requestDto.getProfilePhotoUrl() != null) {
             member.setProfilePhotoUrl(requestDto.getProfilePhotoUrl());
+        }
+        if (requestDto.getDateOfBirth() != null) {
+            member.setDateOfBirth(requestDto.getDateOfBirth());
+        }
+        if (requestDto.getDepartment() != null && !requestDto.getDepartment().isBlank()) {
+            member.setDepartment(requestDto.getDepartment().trim());
         }
 
         Member updatedMember = memberRepository.save(member);
@@ -180,8 +278,50 @@ public class MemberServiceImpl implements MemberService {
         dto.setFullName(member.getFullName());
         dto.setDepartment(member.getDepartment());
         dto.setPhoneNumber(member.getPhoneNumber());
+        dto.setEmail(member.getEmail());
+        dto.setRole(member.getRole());
+        dto.setCommitteeRole(member.getCommitteeRole());
         dto.setPreferredLanguage(member.getPreferredLanguage());
         dto.setProfilePhotoUrl(member.getProfilePhotoUrl());
+        dto.setDateOfBirth(member.getDateOfBirth());
         return dto;
+    }
+
+    @Override
+    public Map<String, List<Map<String, Object>>> getBirthdaysToday() {
+        LocalDate today = LocalDate.now();
+        int month = today.getMonthValue();
+        int day = today.getDayOfMonth();
+
+        List<Map<String, Object>> birthdays = new ArrayList<>();
+        List<Map<String, Object>> anniversaries = new ArrayList<>();
+
+        for (Member member : memberRepository.findByIsActiveTrue()) {
+            if (member.getDateOfBirth() != null
+                    && member.getDateOfBirth().getMonthValue() == month
+                    && member.getDateOfBirth().getDayOfMonth() == day) {
+                Map<String, Object> entry = new HashMap<>();
+                entry.put("id", member.getId());
+                entry.put("full_name", member.getFullName());
+                entry.put("role", member.getRole() != null ? member.getRole().name() : null);
+                entry.put("committee_role", member.getCommitteeRole() != null ? member.getCommitteeRole().name() : null);
+                birthdays.add(entry);
+            }
+            if (member.getWeddingAnniversary() != null
+                    && member.getWeddingAnniversary().getMonthValue() == month
+                    && member.getWeddingAnniversary().getDayOfMonth() == day) {
+                Map<String, Object> entry = new HashMap<>();
+                entry.put("id", member.getId());
+                entry.put("full_name", member.getFullName());
+                entry.put("role", member.getRole() != null ? member.getRole().name() : null);
+                entry.put("committee_role", member.getCommitteeRole() != null ? member.getCommitteeRole().name() : null);
+                anniversaries.add(entry);
+            }
+        }
+
+        Map<String, List<Map<String, Object>>> result = new HashMap<>();
+        result.put("birthdays", birthdays);
+        result.put("anniversaries", anniversaries);
+        return result;
     }
 }

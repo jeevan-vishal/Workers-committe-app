@@ -26,6 +26,12 @@ public class Document extends BaseEntity {
     @Column(name = "file_url", nullable = false)
     private String fileUrl;
 
+    @Column(name = "file_type")
+    private String fileType;
+
+    @Column(name = "file_size_kb")
+    private Long fileSizeKb;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DocumentCategory category;

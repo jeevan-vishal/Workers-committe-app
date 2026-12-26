@@ -11,7 +11,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/complaints")
@@ -52,5 +54,12 @@ public class ComplaintController {
 
         ComplaintResponseDto response = complaintService.updateComplaintStatus(id, statusUpdateDto.getStatus());
         return ResponseEntity.ok(response);
+    }
+
+    // DELETE: http://localhost:8080/api/complaints/{id}
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, String>> deleteComplaint(@PathVariable Long id) {
+        complaintService.deleteComplaint(id);
+        return ResponseEntity.ok(Collections.singletonMap("message", "Complaint deleted"));
     }
 }

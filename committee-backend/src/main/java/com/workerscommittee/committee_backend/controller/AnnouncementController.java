@@ -10,7 +10,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/announcements")
@@ -39,5 +41,12 @@ public class AnnouncementController {
     @PatchMapping("/{id}/deactivate")
     public ResponseEntity<AnnouncementResponseDto> deactivateAnnouncement(@PathVariable Long id) {
         return ResponseEntity.ok(announcementService.deactivateAnnouncement(id));
+    }
+
+    // DELETE: http://localhost:8080/api/announcements/{id}
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, String>> deleteAnnouncement(@PathVariable Long id) {
+        announcementService.deleteAnnouncement(id);
+        return ResponseEntity.ok(Collections.singletonMap("message", "Announcement deleted"));
     }
 }

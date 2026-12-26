@@ -27,6 +27,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
         Announcement announcement = Announcement.builder()
                 .title(requestDto.getTitle())
                 .content(requestDto.getContent())
+                .category(normalizeCategory(requestDto.getCategory()))
                 .isActive(true) // Always active when first created
                 .postedBy(adminMember)
                 .build();
@@ -54,14 +55,30 @@ public class AnnouncementServiceImpl implements AnnouncementService {
         return mapToDto(updatedAnnouncement);
     }
 
+    @Override
+    public void deleteAnnouncement(Long id) {
+        if (!announcementRepository.existsById(id)) {
+            throw new RuntimeException("Announcement not found");
+        }
+        announcementRepository.deleteById(id);
+    }
+
     private AnnouncementResponseDto mapToDto(Announcement announcement) {
         AnnouncementResponseDto dto = new AnnouncementResponseDto();
         dto.setId(announcement.getId());
         dto.setTitle(announcement.getTitle());
         dto.setContent(announcement.getContent());
+        dto.setCategory(announcement.getCategory());
         dto.setActive(announcement.isActive());
         dto.setPostedByEmployeeName(announcement.getPostedBy().getFullName());
         dto.setCreatedAt(announcement.getCreatedAt());
         return dto;
+    }
+
+    private String normalizeCategory(String category) {
+        if (category == null || category.isBlank()) {
+            return "GENERAL";
+        }
+        return category.trim().toUpperCase();
     }
 }

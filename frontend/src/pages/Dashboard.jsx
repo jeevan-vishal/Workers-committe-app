@@ -2,140 +2,278 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  Megaphone, Users, FileWarning, CalendarDays, FolderOpen,
-  Scale, Cake, PhoneCall, QrCode, PiggyBank, Vote, CalendarOff, Calculator,
+  ArrowDown, CalendarDays, CalendarOff, Calculator, FileWarning, FolderOpen, HandCoins,
+  LayoutGrid, Megaphone, Pencil, Scale, Users, Vote, X,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
 import dora from '../assets/dora.jpg'
 
-const TILES = [
+const QUICK = [
   { key: 'announcements', icon: Megaphone, to: '/announcements' },
   { key: 'members', icon: Users, to: '/members' },
   { key: 'complaints', icon: FileWarning, to: '/complaints' },
   { key: 'meetings', icon: CalendarDays, to: '/meetings' },
   { key: 'documents', icon: FolderOpen, to: '/documents' },
-  { key: 'labour_laws', icon: Scale, to: '/documents?category=labour_law' },
-  { key: 'finance', icon: PiggyBank, to: '/finance' },
+  { key: 'labour_laws', icon: Scale, to: '/labour-laws' },
   { key: 'leave', icon: CalendarOff, to: '/leave' },
   { key: 'polls', icon: Vote, to: '/polls' },
+  { key: 'loan_application', icon: HandCoins, to: '/loan-application' },
   { key: 'calculators', icon: Calculator, to: '/calculators' },
-  { key: 'emergency', icon: PhoneCall, to: '/emergency' },
 ]
 
+const ROLE_BADGE = {
+  PRESIDENT: 'role-president',
+  SECRETARY: 'role-secretary',
+  TREASURER: 'role-treasurer',
+}
+
 export default function Dashboard() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { member } = useAuth()
   const navigate = useNavigate()
   const [wishes, setWishes] = useState({ birthdays: [], anniversaries: [] })
   const [announcements, setAnnouncements] = useState([])
   const [officers, setOfficers] = useState([])
+  const [summary, setSummary] = useState({ totalMembers: 0, activeAnnouncements: 0, pendingComplaints: 0, upcomingMeetings: 0 })
+  const [members, setMembers] = useState([])
+  const [showEdit, setShowEdit] = useState(false)
+  const [editing, setEditing] = useState({})
+  const hasCelebrations = wishes.birthdays.length > 0 || wishes.anniversaries.length > 0
+  const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(member?.role)
+  const today = new Intl.DateTimeFormat(i18n.resolvedLanguage || i18n.language, {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  }).format(new Date())
+  const roleLabel = (m) =>
+    m.committee_role
+      ? t(m.committee_role.toLowerCase())
+      : m.role === 'ADMIN'
+        ? t('admin_role')
+        : t('member_role')
 
   useEffect(() => {
     api.getBirthdaysToday().then(setWishes).catch(() => {})
-    api.getAnnouncements().then((list) => setAnnouncements(list.slice(0, 3))).catch(() => {})
+    api.getAnnouncements().then((list) => setAnnouncements(list.slice(0, 4))).catch(() => {})
+    api.getDashboardSummary().then(setSummary).catch(() => {})
     api.getMembers().then((list) => {
+      setMembers(list)
       const roleLabels = [
         { key: 'PRESIDENT', label: t('president') },
-        { key: 'SECRETARY',  label: t('secretary') },
+        { key: 'SECRETARY', label: t('secretary') },
         { key: 'TREASURER', label: t('treasurer') },
       ]
-      setOfficers(roleLabels.map((r) => {
-        const found = list.find((m) => m.committeeRole === r.key)
-        return { ...r, member: found || null }
-      }))
+      setOfficers(roleLabels.map((r) => ({ ...r, member: list.find((m) => m.committeeRole === r.key) || null })))
     }).catch(() => {
       setOfficers([
         { key: 'PRESIDENT', label: t('president'), member: null },
-        { key: 'SECRETARY',  label: t('secretary'),  member: null },
+        { key: 'SECRETARY', label: t('secretary'), member: null },
         { key: 'TREASURER', label: t('treasurer'), member: null },
       ])
     })
   }, [])
 
+  const loggedIn = officers.some((o) => o.member && o.member.id === member?.id)
+    ? null
+    : member?.id
+      ? member
+      : null
+
+  function openEdit(role) {
+    const current = officers.find((o) => o.key === role.key)?.member
+    setShowEdit(true)
+    setEditing({ key: role.key, label: role.label, value: current?.id ? String(current.id) : '', originalId: current?.id ? String(current.id) : null })
+  }
+
+  async function saveEdit() {
+    const targetId = editing.value || editing.originalId
+    if (!targetId) { setShowEdit(false); return }
+    try {
+      const roleToSend = editing.value ? editing.key : 'NONE'
+      await api.updateMemberCommitteeRole(targetId, roleToSend)
+      setShowEdit(false)
+      setEditing({})
+      const list = await api.getMembers()
+      setMembers(list)
+      const roleLabels = [
+        { key: 'PRESIDENT', label: t('president') },
+        { key: 'SECRETARY', label: t('secretary') },
+        { key: 'TREASURER', label: t('treasurer') },
+      ]
+      setOfficers(roleLabels.map((r) => ({ ...r, member: list.find((m) => m.committeeRole === r.key) || null })))
+    } catch (err) {
+      alert(err.message || t('request_failed'))
+    }
+  }
+
   return (
-    <div className="app-shell">
-      <div className="topbar">
-        <div>
-          <h1>{t('app_name')}</h1>
-          <p className="subtitle">{[member?.employeeId, member?.department].filter(Boolean).join(' · ')}</p>
+    <div className="app-shell dash-page">
+      <section className="dash-welcome">
+        <div className="dash-welcome-copy">
+          <span className="dash-kicker"><span />{t('dashboard')}</span>
+          <h1>{t('welcome_back')}<br /><strong>{member?.fullName || ''}</strong></h1>
+          <p>{t('dashboard_intro')}</p>
         </div>
-        <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, flexShrink: 0 }}>
-          <img
-            src={member?.profilePhotoUrl || dora}
-            alt="Profile"
-            onError={(e) => { e.currentTarget.src = dora }}
-            style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.6)', flexShrink: 0 }}
-          />
-          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)', fontWeight: 600, maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {member?.fullName || ''}
+        <div className="dash-welcome-meta">
+          <span className="dash-date">{today}</span>
+          <span className="dash-member-meta">
+            {[member?.employeeId, member?.department].filter(Boolean).join(' · ')}
           </span>
         </div>
-      </div>
+      </section>
 
-      {(wishes.birthdays.length > 0 || wishes.anniversaries.length > 0) && (
-        <div className="card" style={{ background: 'linear-gradient(135deg,#FCEACB,#F6D9AA)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Cake size={20} color="#8A5B10" />
-            <strong style={{ color: '#8A5B10' }}>Today's Celebrations</strong>
-          </div>
-          {wishes.birthdays.map((m) => (
-            <p key={m.id} style={{ margin: '6px 0 0', fontSize: 13 }}>🎂 Happy Birthday, {m.full_name}!</p>
-          ))}
-          {wishes.anniversaries.map((m) => (
-            <p key={m.id} style={{ margin: '6px 0 0', fontSize: 13 }}>💍 Happy Anniversary, {m.full_name}!</p>
-          ))}
-        </div>
-      )}
-
-      {officers.length > 0 && (
-        <div style={{ display: 'flex', gap: 10, padding: '12px 16px 0' }}>
-          {officers.map((o) => (
-            <div key={o.key} className="card" style={{ flex: 1, margin: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '14px 8px', gap: 6 }}>
-              <img
-                src={o.member?.profilePhotoUrl || dora}
-                alt={o.label}
-                onError={(e) => { e.currentTarget.src = dora }}
-                style={{ width: 52, height: 52, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--color-primary)' }}
-              />
-              <p style={{ fontSize: 13, fontWeight: 700, margin: 0, textAlign: 'center', lineHeight: 1.2 }}>
-                {o.member?.fullName || '—'}
-              </p>
-              <span style={{
-                fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5,
-                background: o.key === 'PRESIDENT' ? '#e8790a' : o.key === 'SECRETARY' ? '#0284c7' : '#16a34a',
-                color: '#fff', borderRadius: 10, padding: '2px 10px',
-              }}>
-                {o.label}
+      <div className="dash-grid">
+        <div className="dash-main">
+          <section className="panel">
+            <header className="panel-head">
+              <Megaphone size={17} color="var(--color-primary)" />
+              <h3>{t('announcements')}</h3>
+              <span className="panel-extra">
+                <button className="link-btn" onClick={() => navigate('/announcements')}>{t('view_all')}</button>
               </span>
+            </header>
+            <div className="panel-body">
+              {announcements.length === 0 && !hasCelebrations && <p className="empty">{t('no_announcements')}</p>}
+              {wishes.birthdays.map((m) => (
+                <div key={`bday-${m.id}`} className="panel-item" style={{ borderLeft: '3px solid var(--color-primary)', paddingLeft: 8 }}>
+                  <strong style={{ display: 'block', fontSize: 13.5 }}>🎂 {t('birthday_wish', { role: roleLabel(m), name: m.full_name })}</strong>
+                  <p className="muted" style={{ margin: '3px 0 0' }}>{t('today_celebrations')}</p>
+                </div>
+              ))}
+              {wishes.anniversaries.map((m) => (
+                <div key={`ann-${m.id}`} className="panel-item" style={{ borderLeft: '3px solid var(--color-primary)', paddingLeft: 8 }}>
+                  <strong style={{ display: 'block', fontSize: 13.5 }}>💍 {t('anniversary_wish', { role: roleLabel(m), name: m.full_name })}</strong>
+                  <p className="muted" style={{ margin: '3px 0 0' }}>{t('today_celebrations')}</p>
+                </div>
+              ))}
+              {announcements.map((a) => (
+                <div key={a.id} className="panel-item">
+                  <strong style={{ display: 'block', fontSize: 13.5 }}>{a.title}</strong>
+                  <p className="muted" style={{ margin: '3px 0 0' }}>{a.body?.slice(0, 110)}</p>
+                </div>
+              ))}
             </div>
+          </section>
+        </div>
+
+        <aside className="dash-side">
+          <section className="stat-banner" aria-label={t('dashboard_overview')}>
+            <div className="stat-grid">
+              <div className="stat stat-complaints"><span className="stat-icon"><FileWarning size={18} /></span><b>{summary.pendingComplaints}</b><span>{t('stat_complaints')}</span></div>
+              <div className="stat stat-meetings"><span className="stat-icon"><CalendarDays size={18} /></span><b>{summary.upcomingMeetings}</b><span>{t('stat_meetings')}</span></div>
+              <div className="stat stat-members"><span className="stat-icon"><Users size={18} /></span><b>{summary.totalMembers}</b><span>{t('stat_new_members')}</span></div>
+            </div>
+          </section>
+
+          <section className="panel">
+            <header className="panel-head">
+              <LayoutGrid size={17} color="var(--color-primary)" />
+              <h3>{t('committee_structure')}</h3>
+              {isAdmin && (
+                <span className="panel-extra">
+                  <button className="link-btn" onClick={() => setShowEdit(true)}>
+                    <Pencil size={13} /> {t('edit')}
+                  </button>
+                </span>
+              )}
+            </header>
+            <div className="hierarchy">
+              {officers.map((o) => (
+                <div key={o.key}>
+                  <div className="hier-row">
+                    <img className="hier-photo" src={o.member?.profilePhotoUrl || dora} alt={o.label}
+                         onError={(e) => { e.currentTarget.src = dora }} />
+                    <div className="hier-info">
+                      <b>{o.member?.fullName || o.label}</b>
+                      <small>{o.member?.designation || o.member?.department || o.label}</small>
+                    </div>
+                    <span className={`role-badge ${ROLE_BADGE[o.key] || ''}`}>{o.label}</span>
+                  </div>
+                  <div className="hier-arrow"><ArrowDown size={15} /></div>
+                </div>
+              ))}
+              {loggedIn && (
+                <div>
+                  <div className="hier-row">
+                    <img className="hier-photo" src={loggedIn.profilePhotoUrl || dora} alt={loggedIn.fullName}
+                         onError={(e) => { e.currentTarget.src = dora }} />
+                    <div className="hier-info">
+                      <b>{loggedIn.fullName}</b>
+                      <small>{loggedIn.designation || loggedIn.department || ''}</small>
+                    </div>
+                    <span className="role-badge">{t('member_role')}</span>
+                  </div>
+                  <div className="hier-arrow"><ArrowDown size={15} /></div>
+                </div>
+              )}
+              <div className="hier-row members-row">
+                <div className="hier-photo"><Users size={17} /></div>
+                <div className="hier-info">
+                  <b>{t('all_members')}</b>
+                  <small>{summary.totalMembers} {t('members')}</small>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </aside>
+      </div>
+
+      <section className="panel">
+        <header className="panel-head">
+          <LayoutGrid size={17} color="var(--color-primary)" />
+          <h3>{t('quick_menu')}</h3>
+        </header>
+        <div className="quick-row">
+          {QUICK.map(({ key, icon: Icon, to }) => (
+            <button key={key} className="quick-item" onClick={() => navigate(to)}>
+              <span className="quick-icon"><Icon size={18} /></span>
+              <span>{t(key)}</span>
+            </button>
           ))}
         </div>
-      )}
+      </section>
 
-      <div className="grid-tiles">
-        {TILES.map(({ key, icon: Icon, to }) => (
-          <div key={key} className="tile" onClick={() => navigate(to)}>
-            <div className="tile-icon"><Icon size={20} /></div>
-            <span>{t(key, key)}</span>
+      {showEdit && (
+        <div className="modal-overlay" onClick={() => setShowEdit(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 style={{ margin: 0 }}>{t('committee_structure')}</h3>
+              <button className="modal-close" onClick={() => setShowEdit(false)}><X size={18} /></button>
+            </div>
+            {!editing.key ? (
+              officers.map((o) => (
+                <div key={o.key} className="hier-row" style={{ marginBottom: 8, cursor: 'pointer' }}
+                     onClick={() => openEdit(o)}>
+                  <img className="hier-photo" src={o.member?.profilePhotoUrl || dora} alt=""
+                       onError={(e) => { e.currentTarget.src = dora }} />
+                  <div className="hier-info">
+                    <b>{o.member?.fullName || t('no_member')}</b>
+                    <small>{o.label}</small>
+                  </div>
+                  <Pencil size={15} color="var(--color-text-muted)" />
+                </div>
+              ))
+            ) : (
+              <div>
+                <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '0 0 8px' }}>
+                  {t('assign_role')}: <b style={{ color: 'var(--color-text)' }}>{editing.label}</b>
+                </p>
+                <select className="input" value={editing.value || ''}
+                        onChange={(e) => setEditing({ ...editing, value: e.target.value })}>
+                  <option value="">{t('no_member')}</option>
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>{m.fullName} ({m.employeeId}){m.committeeRole ? ` - ${t(m.committeeRole.toLowerCase())}` : ''}</option>
+                  ))}
+                </select>
+                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                  <button className="btn btn-accent btn-block" onClick={saveEdit}>{t('save')}</button>
+                  <button className="btn btn-outline btn-block" onClick={() => setEditing({})}>{t('cancel')}</button>
+                </div>
+              </div>
+            )}
           </div>
-        ))}
-        <div className="tile" onClick={() => navigate('/meetings/scan')}>
-          <div className="tile-icon"><QrCode size={20} /></div>
-          <span>{t('scan_qr')}</span>
         </div>
-      </div>
-
-      <div className="card">
-        <h3 style={{ fontSize: 15 }}>{t('announcements')}</h3>
-        {announcements.length === 0 && <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No announcements yet.</p>}
-        {announcements.map((a) => (
-          <div key={a.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--color-border)' }}>
-            <strong style={{ fontSize: 13 }}>{a.title}</strong>
-            <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '2px 0 0' }}>{a.body?.slice(0, 80)}</p>
-          </div>
-        ))}
-      </div>
+      )}
     </div>
   )
 }

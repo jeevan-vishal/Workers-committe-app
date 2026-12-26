@@ -1,0 +1,20 @@
+{
+  "name": "worker-committee-app",
+  "version": "1.0.0",
+  "description": "A full-stack app for a workplace Workers Committee: dashboard, announcements, member directory, complaint tracking, meetings with QR attendance, documents/ labour laws, finance/accounts module, and more — built entirely on free-tier services so there's no cost to run at small-to-medium scale.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeevan-vishal/Workers-committe-app.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/jeevan-vishal/Workers-committe-app/issues"
+  },
+  "homepage": "https://github.com/jeevan-vishal/Workers-committe-app#readme"
+}

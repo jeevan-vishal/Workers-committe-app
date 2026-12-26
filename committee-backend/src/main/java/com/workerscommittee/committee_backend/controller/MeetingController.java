@@ -34,4 +34,11 @@ public class MeetingController {
     public ResponseEntity<List<MeetingResponseDto>> getUpcomingMeetings() {
         return ResponseEntity.ok(meetingService.getUpcomingMeetings());
     }
+
+    // DELETE: http://localhost:8080/api/meetings/{id}
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteMeeting(@PathVariable Long id) {
+        meetingService.deleteMeeting(id);
+        return ResponseEntity.noContent().build();
+    }
 }

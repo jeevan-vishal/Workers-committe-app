@@ -47,6 +47,14 @@ public class MeetingServiceImpl implements MeetingService {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public void deleteMeeting(Long id) {
+        if (!meetingRepository.existsById(id)) {
+            throw new RuntimeException("Meeting not found");
+        }
+        meetingRepository.deleteById(id);
+    }
+
     private MeetingResponseDto mapToDto(Meeting meeting) {
         MeetingResponseDto dto = new MeetingResponseDto();
         dto.setId(meeting.getId());

@@ -82,6 +82,20 @@ uvicorn app.main:app --reload --port 8000
 ```
 Visit http://localhost:8000/docs for interactive Swagger API docs.
 
+### Send registration welcome emails with Resend
+The Java backend sends a welcome email after a member registers, if an email
+address is provided and Resend is configured. Verify your sending domain in
+Resend, then set these environment variables before starting the backend:
+
+```powershell
+$env:RESEND_API_KEY = 're_your_api_key'
+$env:RESEND_FROM_EMAIL = 'Workers Committee <members@your-verified-domain.com>'
+```
+
+Keep the API key on the backend and never add it to frontend environment
+variables or commit it to source control. If Resend is not configured or a
+send fails, registration still succeeds and the backend logs the failure.
+
 **Deploying the backend for free**: Render.com and Railway.app both offer
 free tiers well-suited to a small FastAPI app (Render's free web service
 sleeps after inactivity but wakes on request — fine for an internal tool).

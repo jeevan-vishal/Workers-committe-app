@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Trash2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
 
@@ -8,10 +9,11 @@ const CATEGORIES = ['Safety', 'Wages', 'Harassment', 'Facilities', 'Other']
 export default function Complaints() {
   const { t } = useTranslation()
   const { member } = useAuth()
-  const isAdmin = member?.role === 'admin' || member?.role === 'super_admin'
+  const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(member?.role)
   const [tab, setTab] = useState('new')
   const [mine, setMine] = useState([])
   const [all, setAll] = useState([])
+  const [error, setError] = useState('')
   const [form, setForm] = useState({ category: CATEGORIES[0], subject: '', description: '', is_anonymous: false })
 
   const loadMine = () => api.myComplaints().then(setMine)
@@ -21,10 +23,18 @@ export default function Complaints() {
 
   async function submit(e) {
     e.preventDefault()
-    await api.registerComplaint(form)
-    setForm({ category: CATEGORIES[0], subject: '', description: '', is_anonymous: false })
-    setTab('mine')
-    loadMine()
+    setError('')
+    try {
+      await api.registerComplaint({
+        title: form.subject.trim() ? `[${form.category}] ${form.subject}` : form.category,
+        description: form.description,
+      })
+      setForm({ category: CATEGORIES[0], subject: '', description: '', is_anonymous: false })
+      setTab('mine')
+      loadMine()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   async function setStatus(id, status) {
@@ -32,15 +42,26 @@ export default function Complaints() {
     loadAll()
   }
 
+  async function removeComplaint(c) {
+    if (!window.confirm(`Delete complaint #${c.id}?`)) return
+    try {
+      await api.deleteComplaint(c.id)
+      loadAll()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   return (
     <div className="app-shell">
-      <div className="topbar"><h1>{t('complaints')}</h1></div>
 
       <div style={{ display: 'flex', gap: 8, padding: '12px 16px 0' }}>
         <button className={`btn ${tab === 'new' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setTab('new')}>New</button>
         <button className={`btn ${tab === 'mine' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setTab('mine')}>{t('my_complaints')}</button>
         {isAdmin && <button className={`btn ${tab === 'admin' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setTab('admin')}>All (Admin)</button>}
       </div>
+
+      {error && <p style={{ color: 'var(--color-danger)', fontSize: 13, padding: '12px 16px 0' }}>{error}</p>}
 
       {tab === 'new' && (
         <form className="card" onSubmit={submit}>
@@ -63,25 +84,31 @@ export default function Complaints() {
       {tab === 'mine' && mine.map((c) => (
         <div key={c.id} className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <strong style={{ fontSize: 13 }}>{c.ticket_no}</strong>
+            <strong style={{ fontSize: 13 }}>#{c.id}</strong>
             <span className={`badge badge-${c.status}`}>{c.status.replace('_', ' ')}</span>
           </div>
-          <p style={{ fontSize: 14, margin: '6px 0 0' }}>{c.subject}</p>
-          <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{c.category} · {new Date(c.created_at).toLocaleDateString()}</p>
+          <p style={{ fontSize: 14, margin: '6px 0 0' }}>{c.title}</p>
+          <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{new Date(c.createdAt).toLocaleDateString()}</p>
         </div>
       ))}
 
       {tab === 'admin' && all.map((c) => (
         <div key={c.id} className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <strong style={{ fontSize: 13 }}>{c.ticket_no}</strong>
-            <span className={`badge badge-${c.status}`}>{c.status.replace('_', ' ')}</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div>
+              <strong style={{ fontSize: 13 }}>#{c.id}</strong>
+              <span className={`badge badge-${c.status}`} style={{ marginLeft: 6 }}>{c.status.replace('_', ' ')}</span>
+            </div>
+            <button className="btn btn-outline" style={{ fontSize: 11, padding: '4px 8px', color: 'var(--color-danger)' }}
+                    onClick={() => removeComplaint(c)} title="Delete complaint">
+              <Trash2 size={13} />
+            </button>
           </div>
-          <p style={{ fontSize: 14, margin: '6px 0 0' }}>{c.subject}</p>
+          <p style={{ fontSize: 14, margin: '6px 0 0' }}>{c.title}</p>
           <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{c.description}</p>
           <select className="input" style={{ marginTop: 8 }} value={c.status}
                   onChange={(e) => setStatus(c.id, e.target.value)}>
-            {['open', 'in_review', 'in_progress', 'resolved', 'rejected', 'closed'].map((s) => (
+            {['PENDING', 'IN_PROGRESS', 'RESOLVED', 'REJECTED'].map((s) => (
               <option key={s} value={s}>{s.replace('_', ' ')}</option>
             ))}
           </select>

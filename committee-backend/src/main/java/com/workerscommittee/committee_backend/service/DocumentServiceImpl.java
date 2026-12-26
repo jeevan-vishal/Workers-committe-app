@@ -1,48 +1,114 @@
 package com.workerscommittee.committee_backend.service;
 
-import com.workerscommittee.committee_backend.dto.DocumentRequestDto;
 import com.workerscommittee.committee_backend.dto.DocumentResponseDto;
 import com.workerscommittee.committee_backend.entity.Document;
+import com.workerscommittee.committee_backend.entity.DocumentCategory;
 import com.workerscommittee.committee_backend.entity.Member;
 import com.workerscommittee.committee_backend.repository.DocumentRepository;
 import com.workerscommittee.committee_backend.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class DocumentServiceImpl implements DocumentService {
 
+    private static final long MAX_DOC_SIZE = 10L * 1024 * 1024; // 10 MB
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
+            "pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png", "txt");
+
     private final DocumentRepository documentRepository;
     private final MemberRepository memberRepository;
 
     @Override
-    public DocumentResponseDto addDocument(DocumentRequestDto requestDto, String employeeId) {
+    public DocumentResponseDto uploadDocument(MultipartFile file, String title, String description,
+                                              DocumentCategory category, String employeeId) {
+        if (file == null || file.isEmpty()) {
+            throw new RuntimeException("Please choose a file to upload");
+        }
+        if (file.getSize() > MAX_DOC_SIZE) {
+            throw new RuntimeException("File must be smaller than 10 MB");
+        }
+
+        String original = file.getOriginalFilename();
+        String ext = "";
+        if (original != null && original.contains(".")) {
+            ext = original.substring(original.lastIndexOf(".") + 1).toLowerCase();
+        }
+        if (!ALLOWED_EXTENSIONS.contains(ext)) {
+            throw new RuntimeException("Only PDF, DOC/DOCX, XLS/XLSX, images and text files are allowed");
+        }
+
         Member adminMember = memberRepository.findByEmployeeId(employeeId)
                 .orElseThrow(() -> new RuntimeException("Member not found"));
 
-        Document document = Document.builder()
-                .title(requestDto.getTitle())
-                .description(requestDto.getDescription())
-                .documentUrl(requestDto.getDocumentUrl())
-                .fileUrl(requestDto.getFileUrl())
-                .category(requestDto.getCategory())
-                .uploadedBy(adminMember)
-                .build();
+        try {
+            Path uploadsDir = Paths.get(System.getProperty("user.dir"), "uploads", "documents")
+                    .toAbsolutePath().normalize();
+            Files.createDirectories(uploadsDir);
 
-        Document savedDocument = documentRepository.save(document);
-        return mapToDto(savedDocument);
+            String safeOriginal = original.replaceAll("[^A-Za-z0-9._-]", "_");
+            String filename = "doc_" + System.currentTimeMillis() + "_" + safeOriginal;
+            file.transferTo(uploadsDir.resolve(filename));
+
+            Document document = Document.builder()
+                    .title(title)
+                    .description(description)
+                    .fileUrl("/uploads/documents/" + filename)
+                    .category(category == null ? DocumentCategory.GENERAL : category)
+                    .fileType(ext.toUpperCase())
+                    .fileSizeKb(file.getSize() / 1024)
+                    .uploadedBy(adminMember)
+                    .build();
+
+            return mapToDto(documentRepository.save(document));
+        } catch (IOException e) {
+            throw new RuntimeException("Could not save the uploaded file", e);
+        }
     }
 
     @Override
-    public List<DocumentResponseDto> getAllDocuments() {
-        // Fetch all documents, sorting by the newest ones first
-        return documentRepository.findAll().stream()
+    public List<DocumentResponseDto> getAllDocuments(DocumentCategory category, String search) {
+        List<Document> documents = category == null
+                ? documentRepository.findAll()
+                : documentRepository.findByCategory(category);
+
+        String q = search == null ? "" : search.trim().toLowerCase();
+        return documents.stream()
+                .filter(d -> q.isEmpty()
+                        || d.getTitle().toLowerCase().contains(q)
+                        || (d.getDescription() != null && d.getDescription().toLowerCase().contains(q)))
+                .sorted(Comparator.comparing(Document::getCreatedAt).reversed())
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public void deleteDocument(Long id) {
+        Document document = documentRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Document not found"));
+
+        try {
+            if (document.getFileUrl() != null && document.getFileUrl().startsWith("/uploads/")) {
+                Path filePath = Paths.get(System.getProperty("user.dir"), document.getFileUrl().substring(1))
+                        .toAbsolutePath().normalize();
+                Files.deleteIfExists(filePath);
+            }
+        } catch (IOException ignored) {
+            // If the physical file cannot be removed, still remove the record
+        }
+
+        documentRepository.deleteById(id);
     }
 
     private DocumentResponseDto mapToDto(Document document) {
@@ -53,6 +119,8 @@ public class DocumentServiceImpl implements DocumentService {
         dto.setDocumentUrl(document.getDocumentUrl());
         dto.setFileUrl(document.getFileUrl());
         dto.setCategory(document.getCategory());
+        dto.setFileType(document.getFileType());
+        dto.setFileSizeKb(document.getFileSizeKb());
         dto.setUploadedByEmployeeName(document.getUploadedBy().getFullName());
         dto.setCreatedAt(document.getCreatedAt());
         return dto;

@@ -149,7 +149,6 @@ export default function Calculators() {
 
   return (
     <div className="app-shell">
-      <div className="topbar"><h1>{t('calculators')}</h1></div>
       <div style={{ display: 'flex', gap: 8, padding: '12px 16px 0', flexWrap: 'wrap' }}>
         {TABS.map((k) => (
           <button key={k} className={`btn ${tab === k ? 'btn-primary' : 'btn-outline'}`}

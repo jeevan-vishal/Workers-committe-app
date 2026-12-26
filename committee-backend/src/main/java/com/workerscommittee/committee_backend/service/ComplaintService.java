@@ -13,4 +13,5 @@ public interface ComplaintService {
 
     // NEW METHOD
     ComplaintResponseDto updateComplaintStatus(Long complaintId, ComplaintStatus status);
+    void deleteComplaint(Long complaintId);
 }

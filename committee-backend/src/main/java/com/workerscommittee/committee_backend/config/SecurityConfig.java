@@ -26,8 +26,15 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/members/register", "/api/members/login", "/error").permitAll()
+                        .requestMatchers(
+                            "/api/members/register",
+                            "/api/members/login",
+                            "/api/auth/reset-password",
+                            "/api/auth/reset-password/confirm",
+                            "/error"
+                        ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/uploads/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 // Make session stateless since we are using JWTs

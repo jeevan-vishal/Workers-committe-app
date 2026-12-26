@@ -11,6 +11,8 @@ public class DocumentResponseDto {
     private String description;
     private String documentUrl;
     private String fileUrl; // Added here as well
+    private String fileType;
+    private Long fileSizeKb;
     private DocumentCategory category;
     private String uploadedByEmployeeName;
     private LocalDateTime createdAt;

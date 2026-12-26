@@ -8,4 +8,5 @@ import java.util.List;
 public interface MeetingService {
     MeetingResponseDto createMeeting(MeetingRequestDto requestDto, String employeeId);
     List<MeetingResponseDto> getUpcomingMeetings();
+    void deleteMeeting(Long id);
 }

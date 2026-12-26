@@ -8,6 +8,7 @@ public class AnnouncementResponseDto {
     private Long id;
     private String title;
     private String content;
+    private String category;
     private boolean isActive;
     private String postedByEmployeeName;
     private LocalDateTime createdAt;

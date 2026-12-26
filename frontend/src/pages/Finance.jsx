@@ -17,7 +17,7 @@ const METHODS = ['cash', 'bank', 'upi']
 export default function Finance() {
   const { t } = useTranslation()
   const { member } = useAuth()
-  const isAdmin = member?.role === 'admin' || member?.role === 'super_admin'
+  const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(member?.role)
   const [summary, setSummary] = useState(null)
   const [transactions, setTransactions] = useState([])
   const [upi, setUpi] = useState(null)
@@ -68,7 +68,6 @@ export default function Finance() {
 
   return (
     <div className="app-shell">
-      <div className="topbar"><h1>{t('finance')}</h1></div>
 
       {summary && (
         <div className="card" style={{ display: 'flex', justifyContent: 'space-between', textAlign: 'center' }}>

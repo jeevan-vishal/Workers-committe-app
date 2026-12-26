@@ -22,6 +22,10 @@ public class Announcement extends BaseEntity {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
+    @Column(name = "category", nullable = false)
+    private String category = "GENERAL";
+
+    @Builder.Default
     @Column(name = "is_active", nullable = false)
     private boolean isActive = true;
 

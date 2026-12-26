@@ -9,4 +9,5 @@ public interface AnnouncementService {
     AnnouncementResponseDto createAnnouncement(AnnouncementRequestDto requestDto, String employeeId);
     List<AnnouncementResponseDto> getActiveAnnouncements();
     AnnouncementResponseDto deactivateAnnouncement(Long id);
+    void deleteAnnouncement(Long id);
 }

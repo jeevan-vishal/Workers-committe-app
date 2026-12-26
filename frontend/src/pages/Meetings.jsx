@@ -1,65 +1,95 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { QRCodeSVG } from 'qrcode.react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
 
 export default function Meetings() {
   const { t } = useTranslation()
   const { member } = useAuth()
-  const isAdmin = member?.role === 'admin' || member?.role === 'super_admin'
+  const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(member?.role)
   const [meetings, setMeetings] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ title: '', agenda: '', location: '', meeting_date: '' })
+  const [msg, setMsg] = useState('')
+  const [isError, setIsError] = useState(false)
 
   const load = () => api.getMeetings().then(setMeetings)
   useEffect(() => { load() }, [])
 
   async function submit(e) {
     e.preventDefault()
-    await api.createMeeting({ ...form, meeting_date: new Date(form.meeting_date).toISOString() })
-    setShowForm(false)
-    setForm({ title: '', agenda: '', location: '', meeting_date: '' })
-    load()
+    setMsg('')
+    try {
+      await api.createMeeting({
+        title: form.title,
+        description: form.agenda,
+        venue: form.location,
+        meetingDate: form.meeting_date,
+      })
+      setShowForm(false)
+      setForm({ title: '', agenda: '', location: '', meeting_date: '' })
+      setMsg(t('meeting_created')); setIsError(false)
+      load()
+    } catch (err) {
+      setMsg(err.message); setIsError(true)
+    }
+  }
+
+  async function remove(m) {
+    if (!window.confirm(`${t('meeting_remove_confirm')} "${m.title}"?`)) return
+    setMsg('')
+    try {
+      await api.deleteMeeting(m.id)
+      load()
+    } catch (err) {
+      setMsg(err.message); setIsError(true)
+    }
   }
 
   return (
     <div className="app-shell">
-      <div className="topbar"><h1>{t('meetings')}</h1></div>
 
       {isAdmin && (
         <div className="card">
-          <button className="btn btn-accent btn-block" onClick={() => setShowForm(!showForm)}>
-            {showForm ? 'Cancel' : '+ Schedule Meeting'}
+          <button className="btn btn-accent btn-block" onClick={() => { setShowForm(!showForm); setMsg('') }}>
+            {showForm ? t('cancel') : '+ ' + t('schedule_meeting')}
           </button>
           {showForm && (
             <form onSubmit={submit} style={{ marginTop: 12 }}>
-              <input className="input" placeholder="Title" required
+              <input className="input" placeholder={t('meeting_title')} required
                      value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-              <input className="input" placeholder="Location" value={form.location}
+              <input className="input" placeholder={t('meeting_location')} value={form.location}
                      onChange={(e) => setForm({ ...form, location: e.target.value })} />
               <input className="input" type="datetime-local" required value={form.meeting_date}
                      onChange={(e) => setForm({ ...form, meeting_date: e.target.value })} />
-              <textarea className="input" rows={3} placeholder="Agenda" value={form.agenda}
+              <textarea className="input" rows={3} placeholder={t('meeting_agenda')} value={form.agenda}
                         onChange={(e) => setForm({ ...form, agenda: e.target.value })} />
-              <button className="btn btn-primary btn-block">Create Meeting</button>
+              <button className="btn btn-primary btn-block">{t('create_meeting')}</button>
             </form>
           )}
         </div>
       )}
 
+      {msg && <p style={{ color: isError ? 'var(--color-danger)' : 'var(--color-primary)', fontSize: 13, padding: '12px 16px 0', textAlign: 'center' }}>{msg}</p>}
+
+      {meetings.length === 0 && !showForm && (
+        <p style={{ padding: '12px 16px', fontSize: 13, color: 'var(--color-text-muted)' }}>{t('no_meetings')}</p>
+      )}
+
       {meetings.map((m) => (
-        <div key={m.id} className="card">
-          <strong style={{ fontSize: 15 }}>{m.title}</strong>
-          <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-            {new Date(m.meeting_date).toLocaleString()} {m.location ? `· ${m.location}` : ''}
-          </p>
-          {m.agenda && <p style={{ fontSize: 13 }}>{m.agenda}</p>}
-          {isAdmin && m.qr_code_token && (
-            <div style={{ textAlign: 'center', marginTop: 10 }}>
-              <QRCodeSVG value={m.qr_code_token} size={140} />
-              <p style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Display this for attendance check-in</p>
-            </div>
+        <div key={m.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <strong style={{ fontSize: 15 }}>{m.title}</strong>
+            <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
+              {new Date(m.meetingDate).toLocaleString()} {m.venue ? `· ${m.venue}` : ''}
+            </p>
+            {m.description && <p style={{ fontSize: 13 }}>{m.description}</p>}
+          </div>
+          {isAdmin && (
+            <button className="btn btn-outline" style={{ color: 'var(--color-danger)', fontSize: 12, padding: '6px 10px', flexShrink: 0 }}
+                    onClick={() => remove(m)}>
+              {t('remove_meeting')}
+            </button>
           )}
         </div>
       ))}

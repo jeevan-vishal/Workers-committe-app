@@ -55,18 +55,31 @@ export const api = {
     request('/announcements', { method: 'POST', body: payload }),
   deactivateAnnouncement: (id) =>
     request(`/announcements/${id}/deactivate`, { method: 'PATCH' }),
+  deleteAnnouncement: (id) =>
+    request(`/announcements/${id}`, { method: 'DELETE' }),
 
   registerComplaint: (payload) => request('/complaints', { method: 'POST', body: payload }),
   myComplaints: () => request('/complaints/my'),
   allComplaints: (status = '') => request(`/complaints${status ? `?status=${status}` : ''}`),
   updateComplaintStatus: (id, payload) =>
     request(`/complaints/${id}/status`, { method: 'PATCH', body: payload }),
+  deleteComplaint: (id) =>
+    request(`/complaints/${id}`, { method: 'DELETE' }),
 
   getMeetings: () => request('/meetings/upcoming'),
   createMeeting: (payload) => request('/meetings', { method: 'POST', body: payload }),
+  deleteMeeting: (id) => request(`/meetings/${id}`, { method: 'DELETE' }),
 
   getDocuments: (params = '') => request(`/documents${params}`),
   uploadDocument: (formData) => request('/documents', { method: 'POST', body: formData, isForm: true }),
+  deleteDocument: (id) => request(`/documents/${id}`, { method: 'DELETE' }),
+
+  getAttendanceSession: () => request('/attendance/session'),
+  openAttendanceSession: () => request('/attendance/session/open', { method: 'POST', body: {} }),
+  closeAttendanceSession: () => request('/attendance/session/close', { method: 'POST', body: {} }),
+  checkInAttendance: (payload) => request('/attendance/check-in', { method: 'POST', body: payload }),
+  markHostAttendance: () => request('/attendance/host-check-in', { method: 'POST', body: {} }),
+  removeAttendance: (id) => request(`/attendance/${id}`, { method: 'DELETE' }),
 
   getTransactions: (params = '') => request(`/finance${params}`),
   recordTransaction: (payload) => request('/finance', { method: 'POST', body: payload }),
@@ -74,9 +87,22 @@ export const api = {
   getUpcomingEvents: () => request('/events/upcoming'),
   getDashboardSummary: () => request('/dashboard/summary'),
 
+  getDiscussions: () => request('/discussions'),
+  createDiscussion: (payload) => request('/discussions', { method: 'POST', body: payload }),
+  updateDiscussion: (id, payload) => request(`/discussions/${id}`, { method: 'PUT', body: payload }),
+  deleteDiscussion: (id) => request(`/discussions/${id}`, { method: 'DELETE' }),
+  addDiscussionMessage: (id, payload) =>
+    request(`/discussions/${id}/messages`, { method: 'POST', body: payload }),
+  updateDiscussionMessage: (discussionId, messageId, payload) =>
+    request(`/discussions/${discussionId}/messages/${messageId}`, { method: 'PUT', body: payload }),
+  deleteDiscussionMessage: (discussionId, messageId) =>
+    request(`/discussions/${discussionId}/messages/${messageId}`, { method: 'DELETE' }),
+
   getBirthdaysToday: () => request('/members/birthdays-today'),
   updateMemberRole: (id, role) => request(`/members/${id}/role`, { method: 'PATCH', body: { role } }),
-  qrCheckIn: (token) => request('/meetings/scan', { method: 'POST', body: { qr_code_token: token } }),
+  updateMemberCommitteeRole: (id, committeeRole) =>
+    request(`/members/${id}/committee-role`, { method: 'PATCH', body: { committeeRole } }),
+  removeMember: (id) => request(`/members/${id}`, { method: 'DELETE' }),
 
   myLeaves: () => request('/leave/my'),
   allLeaves: (status = '') => request(`/leave${status ? `?status=${status}` : ''}`),
@@ -87,4 +113,13 @@ export const api = {
   getUpiInfo: () => request('/finance/upi'),
   exportExcel: () => request('/finance/export/excel'),
   exportPdf: () => request('/finance/export/pdf'),
+
+  submitLoanApplication: (payload) => request('/loans', { method: 'POST', body: payload }),
+  myLoanApplications: () => request('/loans/my'),
+  loanApprovals: () => request('/loans/approvals'),
+  reviewLoanApplication: (id, payload) => request(`/loans/${id}/review`, { method: 'PATCH', body: payload }),
+  loanRecords: () => request('/loans/records'),
+  myLoanNotifications: () => request('/loans/notifications'),
+  unreadLoanNotificationCount: () => request('/loans/notifications/count'),
+  markLoanNotificationRead: (id) => request(`/loans/notifications/${id}/read`, { method: 'POST' }),
 }

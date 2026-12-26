@@ -118,6 +118,39 @@ create table if not exists meeting_attendance (
   constraint fk_att_member  foreign key (member_id)  references members  (id) on delete cascade
 ) engine=InnoDB default charset=utf8mb4;
 
+-- QR attendance sessions (office QR attendance with rotating tokens)
+create table if not exists attendance_sessions (
+  id             bigint not null auto_increment,
+  active         boolean not null default true,
+  started_at     datetime not null default current_timestamp,
+  closed_at      datetime null,
+  started_by_id  bigint not null,
+  created_at     datetime not null default current_timestamp,
+  updated_at     datetime not null default current_timestamp on update current_timestamp,
+  primary key (id),
+  key idx_sessions_active (active),
+  constraint fk_sessions_by foreign key (started_by_id) references members (id)
+) engine=InnoDB default charset=utf8mb4;
+
+-- Check-ins recorded against an attendance session
+create table if not exists attendance (
+  id               bigint not null auto_increment,
+  session_id       bigint not null,
+  member_id        bigint not null,
+  qr_token         varchar(255),
+  latitude         double,
+  longitude        double,
+  distance_meters  double,
+  check_in_method  varchar(20) not null default 'SELF_SCAN',
+  checked_in_at    datetime not null default current_timestamp,
+  created_at       datetime not null default current_timestamp,
+  updated_at       datetime not null default current_timestamp on update current_timestamp,
+  primary key (id),
+  unique key uk_attendance_session_member (session_id, member_id),
+  constraint fk_att_session foreign key (session_id) references attendance_sessions (id) on delete cascade,
+  constraint fk_att_member2 foreign key (member_id)  references members (id) on delete cascade
+) engine=InnoDB default charset=utf8mb4;
+
 -- ----------------------------------------------------------------------------
 -- A4. DOCUMENTS & CIRCULARS  (Upload PDF Documents & Circulars)
 -- ----------------------------------------------------------------------------
@@ -340,6 +373,61 @@ create table if not exists finance_report_snapshots (
   export_format    varchar(10),            -- PDF | XLSX
   primary key (id),
   key idx_report_period (period_start, period_end)
+) engine=InnoDB default charset=utf8mb4;
+
+-- ----------------------------------------------------------------------------
+-- B5. LOAN APPLICATION MODULE  (Emergency Loan Application + sequential approval)
+-- ----------------------------------------------------------------------------
+create table if not exists loan_applications (
+  id                    bigint not null auto_increment,
+  application_no        varchar(40) not null,
+  emp_no                varchar(50),
+  dept                  varchar(255),
+  emp_name              varchar(255),
+  mobile_no             varchar(20),
+  application_date      date,
+  loan_credit_date      date,
+  loan_closing_date     date,
+  reason                text,
+  amount                decimal(14,2),
+  amount_in_words       varchar(500),
+  acknowledged_signature boolean not null default true,
+  status                varchar(20) not null default 'PENDING',  -- PENDING | APPROVED | REJECTED
+  current_stage         varchar(20) not null default 'TREASURER',-- TREASURER | SECRETARY | PRESIDENT
+  treasurer_status      varchar(20) not null default 'PENDING',
+  treasurer_remarks     varchar(500),
+  treasurer_by          varchar(255),
+  treasurer_at          date,
+  secretary_status      varchar(20) not null default 'PENDING',
+  secretary_remarks     varchar(500),
+  secretary_by          varchar(255),
+  secretary_at          date,
+  president_status      varchar(20) not null default 'PENDING',
+  president_remarks     varchar(500),
+  president_by          varchar(255),
+  president_at          date,
+  member_id             bigint not null,
+  created_at            datetime not null default current_timestamp,
+  updated_at            datetime not null default current_timestamp on update current_timestamp,
+  primary key (id),
+  unique key uk_loan_application_no (application_no),
+  key idx_loans_member (member_id),
+  key idx_loans_stage (current_stage, status),
+  constraint fk_loans_member foreign key (member_id) references members (id)
+) engine=InnoDB default charset=utf8mb4;
+
+-- Notifications raised to the applicant when their loan status changes
+create table if not exists loan_notifications (
+  id          bigint not null auto_increment,
+  loan_id     bigint not null,
+  member_id   bigint not null,
+  message     varchar(500) not null,
+  is_read     boolean not null default false,
+  created_at  datetime not null default current_timestamp,
+  updated_at  datetime not null default current_timestamp on update current_timestamp,
+  primary key (id),
+  key idx_loan_notif_member (member_id, is_read),
+  constraint fk_loan_notif_member foreign key (member_id) references members (id)
 ) engine=InnoDB default charset=utf8mb4;
 
 -- ============================================================================

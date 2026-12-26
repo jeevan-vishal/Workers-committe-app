@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ArrowRight, Building2, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react'
 import { api } from '../services/api'
 import { supabase } from '../services/supabase'
 import logo from '../assets/logo.jpg'
+
+const DEPARTMENTS = ['Maintenance', 'PMT', 'Production & Assembly', 'Quality', 'Tool & Die']
 
 export default function Login() {
   const { t } = useTranslation()
@@ -22,8 +25,12 @@ export default function Login() {
   const [resetting, setResetting] = useState(false)
 
   const [regFullName, setRegFullName] = useState('')
+  const [regEmail, setRegEmail] = useState('')
   const [regDepartment, setRegDepartment] = useState('')
   const [regPhone, setRegPhone] = useState('')
+  const [regDob, setRegDob] = useState('')
+
+  const [showPassword, setShowPassword] = useState(false)
 
   async function handleEmployeeLogin(e) {
     e.preventDefault()
@@ -48,9 +55,11 @@ export default function Login() {
       await api.addMember({
         employeeId,
         fullName: regFullName,
+        email: regEmail.trim() || null,
         department: regDepartment,
         phoneNumber: regPhone,
         password,
+        dateOfBirth: regDob || null,
       })
       setSuccess('Account created! You can now log in.')
       setMode('employee')
@@ -108,87 +117,135 @@ export default function Login() {
   }
 
   return (
-    <div className="app-shell" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '100vh' }}>
-      <div style={{ padding: '0 24px' }}>
-        <h1 className="display" style={{ fontSize: 36, textAlign: 'center' }}>{t('app_name')}</h1>
-        <img src={logo} alt="Logo" style={{ width: 250, height: 250, objectFit: 'contain', display: 'block', margin: '20px auto 30px', borderRadius: 12 }} />
-        <p style={{ color: 'var(--color-text-muted)', marginBottom: 24 }}>{mode === 'register' ? 'Create your account' : t('welcome_back')}</p>
+    <main className="login-page">
+      <section className="login-visual" aria-label="Workers Committee introduction">
+        <div className="login-orbit login-orbit-one" />
+        <div className="login-orbit login-orbit-two" />
+        <header className="login-header">
+          <div className="login-brand">
+            <img src={logo} alt="" />
+            <span>WORKERS<br /><strong>COMMITTEE</strong></span>
+          </div>
+          <span className="login-header-label">MEMBER PORTAL</span>
+        </header>
 
-        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-          <button className={`btn ${mode === 'employee' ? 'btn-primary' : 'btn-outline'}`} onClick={() => { setMode('employee'); setError(''); setSuccess('') }}>
-            {t('employee_id')}
-          </button>
-          <button className={`btn ${mode === 'otp' ? 'btn-primary' : 'btn-outline'}`} onClick={() => { setMode('otp'); setError(''); setSuccess('') }}>
-            {t('login_with_otp')}
-          </button>
-          <button className={`btn ${mode === 'register' ? 'btn-primary' : 'btn-outline'}`} onClick={() => { setMode('register'); setError(''); setSuccess('') }}>
-            Create Account
-          </button>
+        <div className="login-hero-copy">
+          <p className="login-eyebrow"><span /> TOGETHER WE PROGRESS</p>
+          <h1 aria-label="Building Better Future">
+            <span>BUILDING</span>
+            <span><em>BETTER</em></span>
+            <span>FUTURE</span>
+          </h1>
+          <p className="login-hero-text">A united community supporting every worker with confidence, care and opportunity.</p>
         </div>
 
-        {error && <p style={{ color: 'var(--color-danger)', fontSize: 13 }}>{error}</p>}
-        {success && <p style={{ color: 'var(--color-success, #22c55e)', fontSize: 13 }}>{success}</p>}
+        <div className="login-visual-footer">
+          <span>01</span>
+          <div className="login-progress"><i /></div>
+          <span>MEMBER SERVICES</span>
+        </div>
+      </section>
 
-        {mode === 'employee' && (
-          <form onSubmit={handleEmployeeLogin}>
-            <input className="input" placeholder={t('employee_id')} value={employeeId}
-                   onChange={(e) => setEmployeeId(e.target.value)} required />
-            <input className="input" type="password" placeholder={t('password')} value={password}
-                   onChange={(e) => setPassword(e.target.value)} required />
-            <button className="btn btn-accent btn-block" disabled={loading}>{loading ? '...' : t('login')}</button>
-            <button type="button" className="btn btn-outline btn-block" style={{ marginTop: 8 }}
-                    onClick={() => setShowReset(!showReset)}>
-              {t('forgot_password')}
+      <section className="login-panel">
+        <div className="login-card">
+          <div className="login-card-heading">
+            <p>WELCOME BACK</p>
+            <h2>{mode === 'register' ? 'Create account' : mode === 'otp' ? 'Login with OTP' : 'Sign in'}</h2>
+          </div>
+
+          <div className="login-tabs" role="tablist">
+            <button className={mode === 'employee' ? 'active' : ''} onClick={() => { setMode('employee'); setError(''); setSuccess('') }}>
+              Employee
             </button>
-          </form>
-        )}
+            <button className={mode === 'otp' ? 'active' : ''} onClick={() => { setMode('otp'); setOtpSent(false); setError(''); setSuccess('') }}>
+              OTP
+            </button>
+            <button className={mode === 'register' ? 'active' : ''} onClick={() => { setMode('register'); setError(''); setSuccess('') }}>
+              Register
+            </button>
+          </div>
 
-        {mode === 'register' && (
-          <form onSubmit={handleRegister}>
-            <input className="input" placeholder="Employee ID" value={employeeId}
-                   onChange={(e) => setEmployeeId(e.target.value)} required />
-            <input className="input" placeholder="Full Name" value={regFullName}
-                   onChange={(e) => setRegFullName(e.target.value)} required />
-            <input className="input" placeholder="Department" value={regDepartment}
-                   onChange={(e) => setRegDepartment(e.target.value)} required />
-            <input className="input" placeholder="Phone Number" value={regPhone}
-                   onChange={(e) => setRegPhone(e.target.value)} required />
-            <input className="input" type="password" placeholder={t('password')} value={password}
-                   onChange={(e) => setPassword(e.target.value)} required />
-            <button className="btn btn-accent btn-block" disabled={loading}>{loading ? '...' : 'Create Account'}</button>
-          </form>
-        )}
+          {error && <p className="login-message login-error">{error}</p>}
+          {success && <p className="login-message login-success">{success}</p>}
 
-        {showReset && (
-          <form className="card" style={{ marginTop: 8 }} onSubmit={handleResetPassword}>
-            <input className="input" placeholder={t('reset_email_or_id')} value={resetField}
-                   onChange={(e) => setResetField(e.target.value)} required />
-            <button className="btn btn-accent btn-block" disabled={resetting}>{resetting ? '...' : t('send_reset_link')}</button>
-            {resetMsg && <p style={{ color: 'var(--color-danger)', fontSize: 13, marginTop: 8 }}>{resetMsg}</p>}
-            {resetLink && (
-              <a href={resetLink} style={{ display: 'block', fontSize: 13, marginTop: 8, wordBreak: 'break-all' }}>
-                {t('open_reset_link')}
-              </a>
-            )}
-          </form>
-        )}
+          {mode === 'employee' && (
+            <form className="login-form" onSubmit={handleEmployeeLogin}>
+              <label>Employee ID</label>
+              <div className="login-field">
+                <UserRound />
+                <input placeholder="Enter your employee ID" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} required />
+              </div>
 
-        {mode === 'otp' && !otpSent && (
-          <form onSubmit={handleSendOtp}>
-            <input className="input" placeholder="+91XXXXXXXXXX" value={phone}
-                   onChange={(e) => setPhone(e.target.value)} required />
-            <button className="btn btn-accent btn-block" disabled={loading}>{loading ? '...' : 'Send OTP'}</button>
-          </form>
-        )}
+              <label>Password</label>
+              <div className="login-field">
+                <LockKeyhole />
+                <input type={showPassword ? 'text' : 'password'} placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label="Toggle password visibility">
+                  {showPassword ? <EyeOff /> : <Eye />}
+                </button>
+              </div>
 
-        {mode === 'otp' && otpSent && (
-          <form onSubmit={handleVerifyOtp}>
-            <input className="input" placeholder="6-digit OTP" value={otp}
-                   onChange={(e) => setOtp(e.target.value)} required maxLength={6} />
-            <button className="btn btn-accent btn-block" disabled={loading}>{loading ? '...' : t('login')}</button>
-          </form>
-        )}
-      </div>
-    </div>
+              <button type="button" className="forgot-link" onClick={() => setShowReset(!showReset)}>{t('forgot_password')}</button>
+              <button className="login-submit" disabled={loading}>
+                <span>{loading ? 'Signing in...' : 'Sign in'}</span><ArrowRight />
+              </button>
+
+              {showReset && (
+                <form className="reset-form" onSubmit={handleResetPassword}>
+                  <label>Reset password</label>
+                  <input className="login-reset-input" placeholder={t('reset_email_or_id')} value={resetField} onChange={(e) => setResetField(e.target.value)} required />
+                  <button className="login-submit compact" disabled={resetting}><span>{resetting ? 'Sending...' : t('send_reset_link')}</span></button>
+                  {resetMsg && <p className="login-message login-error">{resetMsg}</p>}
+                  {resetLink && <a className="reset-link" href={resetLink}>{t('open_reset_link')}</a>}
+                </form>
+              )}
+            </form>
+          )}
+
+          {mode === 'register' && (
+            <form className="login-form register-form" onSubmit={handleRegister}>
+              <label>Employee ID</label>
+              <div className="login-field"><UserRound /><input placeholder="Employee ID" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} required /></div>
+              <label>Full name</label>
+              <div className="login-field"><UserRound /><input placeholder="Full name" value={regFullName} onChange={(e) => setRegFullName(e.target.value)} required /></div>
+              <label>{t('email')}</label>
+              <div className="login-field"><Mail /><input type="email" autoComplete="email" placeholder={t('email')} value={regEmail} onChange={(e) => setRegEmail(e.target.value)} /></div>
+              <label>Department</label>
+              <div className="login-field"><Building2 /><select value={regDepartment} onChange={(e) => setRegDepartment(e.target.value)} required>
+                <option value="" disabled>Select department</option>{DEPARTMENTS.map((department) => <option key={department} value={department}>{department}</option>)}
+              </select></div>
+              <label>Phone number</label>
+              <div className="login-field"><UserRound /><input placeholder="Phone number" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} required /></div>
+              <label>Date of birth</label>
+              <div className="login-field"><UserRound /><input type="date" value={regDob} onChange={(e) => setRegDob(e.target.value)} /></div>
+              <label>Password</label>
+              <div className="login-field"><LockKeyhole /><input type={showPassword ? 'text' : 'password'} placeholder="Create password" value={password} onChange={(e) => setPassword(e.target.value)} required /><button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>
+              <button className="login-submit" disabled={loading}><span>{loading ? 'Creating...' : 'Create account'}</span><ArrowRight /></button>
+            </form>
+          )}
+
+          {mode === 'otp' && (
+            <form className="login-form" onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}>
+              {!otpSent ? (
+                <>
+                  <label>Phone number</label>
+                  <div className="login-field"><UserRound /><input placeholder="+91XXXXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} required /></div>
+                  <button className="login-submit" disabled={loading}><span>{loading ? 'Sending...' : 'Send OTP'}</span><ArrowRight /></button>
+                </>
+              ) : (
+                <>
+                  <label>One-time password</label>
+                  <div className="login-field"><LockKeyhole /><input placeholder="6-digit OTP" value={otp} onChange={(e) => setOtp(e.target.value)} required maxLength={6} /></div>
+                  <button className="login-submit" disabled={loading}><span>{loading ? 'Verifying...' : 'Verify & login'}</span><ArrowRight /></button>
+                  <button type="button" className="forgot-link" onClick={() => setOtpSent(false)}>Change phone number</button>
+                </>
+              )}
+            </form>
+          )}
+
+          <p className="login-security"><LockKeyhole /> Secure member access</p>
+        </div>
+      </section>
+    </main>
   )
 }

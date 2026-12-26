@@ -43,11 +43,18 @@ public class MemberController {
         return ResponseEntity.ok(response);
     }
 
-    // GET: http://localhost:8080/api/members
+    // GET: http://localhost:8080/api/members  (optional ?search=)
     @GetMapping
-    public ResponseEntity<List<MemberResponseDto>> getAllMembers() {
-        List<MemberResponseDto> response = memberService.getAllMembers();
+    public ResponseEntity<List<MemberResponseDto>> getAllMembers(
+            @RequestParam(name = "search", required = false) String search) {
+        List<MemberResponseDto> response = memberService.searchMembers(search);
         return ResponseEntity.ok(response);
+    }
+
+    // GET: http://localhost:8080/api/members/birthdays-today
+    @GetMapping("/birthdays-today")
+    public ResponseEntity<Map<String, List<Map<String, Object>>>> getBirthdaysToday() {
+        return ResponseEntity.ok(memberService.getBirthdaysToday());
     }
 
     // POST: http://localhost:8080/api/members/login
@@ -62,6 +69,29 @@ public class MemberController {
         String loggedInEmployeeId = authentication.getName();
 
         return ResponseEntity.ok(memberService.getMyProfile(loggedInEmployeeId));
+    }
+
+    // PATCH: http://localhost:8080/api/members/{id}/role
+    @PatchMapping("/{id}/role")
+    public ResponseEntity<MemberResponseDto> updateMemberRole(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(memberService.updateMemberRole(id, body.get("role")));
+    }
+
+    // PATCH: http://localhost:8080/api/members/{id}/committee-role
+    @PatchMapping("/{id}/committee-role")
+    public ResponseEntity<MemberResponseDto> updateCommitteeRole(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(memberService.updateCommitteeRole(id, body.get("committeeRole")));
+    }
+
+    // DELETE: http://localhost:8080/api/members/{id}
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, String>> removeMember(@PathVariable Long id) {
+        memberService.removeMember(id);
+        return ResponseEntity.ok(Collections.singletonMap("message", "Member removed"));
     }
     @PutMapping("/profile")
     public ResponseEntity<ProfileResponseDto> updateProfile(@RequestBody ProfileUpdateRequestDto requestDto) {

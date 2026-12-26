@@ -1,0 +1,139 @@
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { FileText, Download, Trash2, Upload } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
+import { api } from '../services/api'
+
+const CATEGORY = 'labour_law'
+
+export default function LabourLaws() {
+  const { t } = useTranslation()
+  const { member } = useAuth()
+  const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(member?.role)
+  const [search, setSearch] = useState('')
+  const [docs, setDocs] = useState([])
+  const [showUpload, setShowUpload] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({ title: '', description: '' })
+  const fileRef = useRef(null)
+
+  const load = () => {
+    const qs = new URLSearchParams()
+    qs.set('category', CATEGORY)
+    if (search) qs.set('search', search)
+    api.getDocuments(`?${qs.toString()}`).then(setDocs)
+  }
+
+  useEffect(() => {
+    load()
+  }, [search])
+
+  async function upload(e) {
+    e.preventDefault()
+    const file = fileRef.current?.files?.[0]
+    if (!file) { setMsg('Please choose a file'); return }
+    setMsg(''); setSaving(true)
+    try {
+      const fd = new FormData()
+      fd.append('title', form.title)
+      fd.append('description', form.description)
+      fd.append('category', CATEGORY)
+      fd.append('file', file)
+      await api.uploadDocument(fd)
+      setForm({ title: '', description: '' })
+      fileRef.current.value = ''
+      setShowUpload(false)
+      load()
+    } catch (err) {
+      setMsg(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeDoc(d) {
+    if (!window.confirm(`Delete "${d.title}"?`)) return
+    try {
+      await api.deleteDocument(d.id)
+      load()
+    } catch (err) {
+      setMsg(err.message)
+    }
+  }
+
+  async function downloadDoc(d) {
+    setMsg('')
+    try {
+      const path = d.fileUrl || d.documentUrl
+      if (!path) throw new Error('File not available for this document')
+      const base = import.meta.env.VITE_API_BASE_URL || ''
+      const res = await fetch(base + path)
+      if (!res.ok) throw new Error('Download failed')
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = path.split('/').pop() || `${d.title || 'document'}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setMsg(err.message)
+    }
+  }
+
+  return (
+    <div className="app-shell">
+      {isAdmin && (
+        <div className="card">
+          <button className="btn btn-accent btn-block" onClick={() => setShowUpload(!showUpload)}>
+            <Upload size={15} /> {showUpload ? 'Cancel' : '+ Upload Labour Law'}
+          </button>
+          {showUpload && (
+            <form onSubmit={upload} style={{ marginTop: 12 }}>
+              <input className="input" placeholder="Title" required
+                     value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+              <textarea className="input" rows={2} placeholder="Description (optional)"
+                        value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              <input ref={fileRef} className="input" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt" required />
+              <button className="btn btn-primary btn-block" disabled={saving}>{saving ? 'Uploading...' : 'Upload'}</button>
+            </form>
+          )}
+          {msg && <p style={{ color: 'var(--color-danger)', fontSize: 13, marginTop: 8 }}>{msg}</p>}
+        </div>
+      )}
+
+      <div className="card">
+        <input className="input" placeholder="Search labour laws..." value={search}
+               onChange={(e) => setSearch(e.target.value)} />
+      </div>
+
+      {docs.map((d) => (
+        <div key={d.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <a href={d.fileUrl || d.documentUrl} target="_blank" rel="noreferrer"
+             style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, textDecoration: 'none' }}>
+            <FileText size={22} color="var(--color-primary)" />
+            <div style={{ flex: 1 }}>
+              <strong style={{ fontSize: 14, color: 'var(--color-text)' }}>{d.title}</strong>
+              <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '2px 0 0' }}>
+                {d.fileSizeKb || 0} KB · {d.uploadedByEmployeeName || ''}
+              </p>
+            </div>
+          </a>
+          <button className="btn btn-outline" style={{ fontSize: 11, padding: '4px 8px' }} title="Download"
+                  onClick={() => downloadDoc(d)}>
+            <Download size={18} />
+          </button>
+          {isAdmin && (
+            <button className="btn btn-outline" style={{ fontSize: 11, padding: '4px 8px', color: 'var(--color-danger)' }}
+                    onClick={() => removeDoc(d)} title="Delete document">
+              <Trash2 size={13} />
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}

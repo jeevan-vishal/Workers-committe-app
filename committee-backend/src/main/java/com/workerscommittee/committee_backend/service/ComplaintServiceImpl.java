@@ -67,6 +67,14 @@ public class ComplaintServiceImpl implements ComplaintService {
         return mapToDto(savedComplaint);
     }
 
+    @Override
+    public void deleteComplaint(Long complaintId) {
+        if (!complaintRepository.existsById(complaintId)) {
+            throw new RuntimeException("Complaint not found with ID: " + complaintId);
+        }
+        complaintRepository.deleteById(complaintId);
+    }
+
     private ComplaintResponseDto mapToDto(Complaint complaint) {
         ComplaintResponseDto dto = new ComplaintResponseDto();
         dto.setId(complaint.getId());

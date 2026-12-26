@@ -30,6 +30,9 @@ public class Member extends BaseEntity {
     @Column(name = "phone_number", unique = true)
     private String phoneNumber;
 
+    @Column(name = "email", unique = true, length = 255)
+    private String email;
+
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
@@ -47,6 +50,10 @@ public class Member extends BaseEntity {
 
     @Column(name = "profile_photo_url")
     private String profilePhotoUrl;
+
+    @Builder.Default
+    @Column(name = "is_active", nullable = false)
+    private boolean isActive = true;
 
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
