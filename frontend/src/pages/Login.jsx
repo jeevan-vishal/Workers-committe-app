@@ -9,19 +9,20 @@ const DEPARTMENTS = ['Maintenance', 'PMT', 'Production & Assembly', 'Quality', '
 
 export default function Login() {
   const { t } = useTranslation()
-  const [mode, setMode] = useState('employee') // 'employee' | 'otp' | 'register'
+  const [mode, setMode] = useState('employee') // 'employee' | 'register'
   const [employeeId, setEmployeeId] = useState('')
   const [password, setPassword] = useState('')
-  const [phone, setPhone] = useState('')
-  const [otp, setOtp] = useState('')
-  const [otpSent, setOtpSent] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
   const [showReset, setShowReset] = useState(false)
-  const [resetField, setResetField] = useState('')
+  const [resetEmail, setResetEmail] = useState('')
+  const [resetCode, setResetCode] = useState('')
+  const [resetPassword, setResetPassword] = useState('')
+  const [confirmResetPassword, setConfirmResetPassword] = useState('')
+  const [resetCodeSent, setResetCodeSent] = useState(false)
+  const [resetComplete, setResetComplete] = useState(false)
   const [resetMsg, setResetMsg] = useState('')
-  const [resetLink, setResetLink] = useState('')
   const [resetting, setResetting] = useState(false)
 
   const [regFullName, setRegFullName] = useState('')
@@ -52,10 +53,10 @@ export default function Login() {
     e.preventDefault()
     setError(''); setSuccess(''); setLoading(true)
     try {
-      await api.addMember({
+      await api.selfRegister({
         employeeId,
         fullName: regFullName,
-        email: regEmail.trim() || null,
+        email: regEmail.trim(),
         department: regDepartment,
         phoneNumber: regPhone,
         password,
@@ -70,45 +71,35 @@ export default function Login() {
     }
   }
 
-  async function handleSendOtp(e) {
+  async function handleSendResetCode(e) {
     e.preventDefault()
-    setError(''); setLoading(true)
+    setResetMsg(''); setResetting(true)
     try {
-      await api.requestOtp(phone)
-      setOtpSent(true)
+      await api.requestPasswordReset(resetEmail.trim())
+      setResetCodeSent(true)
+      setResetMsg(t('reset_code_sent'))
     } catch (err) {
-      setError(err.message)
+      setResetMsg(err.message)
     } finally {
-      setLoading(false)
+      setResetting(false)
     }
   }
 
-  async function handleVerifyOtp(e) {
+  async function handleConfirmReset(e) {
     e.preventDefault()
-    setError(''); setLoading(true)
+    if (resetPassword !== confirmResetPassword) {
+      setResetMsg(t('password_mismatch'))
+      return
+    }
+    setResetMsg(''); setResetting(true)
     try {
-      const result = await api.verifyOtp(phone, otp)
-      await supabase.auth.setSession({
-        access_token: result.access_token,
-        refresh_token: result.refresh_token,
+      await api.confirmPasswordReset({
+        email: resetEmail.trim(),
+        code: resetCode.trim(),
+        newPassword: resetPassword,
       })
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleResetPassword(e) {
-    e.preventDefault()
-    setResetMsg(''); setResetLink(''); setResetting(true)
-    try {
-      const isEmail = resetField.includes('@')
-      const result = await api.requestPasswordReset(
-        isEmail ? { email: resetField } : { employee_id: resetField }
-      )
-      setResetMsg(t('reset_link_sent'))
-      setResetLink(result.recovery_link)
+      setResetComplete(true)
+      setResetMsg(t('password_updated'))
     } catch (err) {
       setResetMsg(err.message)
     } finally {
@@ -150,15 +141,12 @@ export default function Login() {
         <div className="login-card">
           <div className="login-card-heading">
             <p>WELCOME BACK</p>
-            <h2>{mode === 'register' ? 'Create account' : mode === 'otp' ? 'Login with OTP' : 'Sign in'}</h2>
+            <h2>{mode === 'register' ? 'Create account' : 'Sign in'}</h2>
           </div>
 
           <div className="login-tabs" role="tablist">
             <button className={mode === 'employee' ? 'active' : ''} onClick={() => { setMode('employee'); setError(''); setSuccess('') }}>
               Employee
-            </button>
-            <button className={mode === 'otp' ? 'active' : ''} onClick={() => { setMode('otp'); setOtpSent(false); setError(''); setSuccess('') }}>
-              OTP
             </button>
             <button className={mode === 'register' ? 'active' : ''} onClick={() => { setMode('register'); setError(''); setSuccess('') }}>
               Register
@@ -169,6 +157,7 @@ export default function Login() {
           {success && <p className="login-message login-success">{success}</p>}
 
           {mode === 'employee' && (
+            <>
             <form className="login-form" onSubmit={handleEmployeeLogin}>
               <label>Employee ID</label>
               <div className="login-field">
@@ -185,21 +174,31 @@ export default function Login() {
                 </button>
               </div>
 
-              <button type="button" className="forgot-link" onClick={() => setShowReset(!showReset)}>{t('forgot_password')}</button>
+              <button type="button" className="forgot-link" onClick={() => {
+                setShowReset(!showReset)
+                setResetCodeSent(false)
+                setResetComplete(false)
+                setResetMsg('')
+              }}>{t('forgot_password')}</button>
               <button className="login-submit" disabled={loading}>
                 <span>{loading ? 'Signing in...' : 'Sign in'}</span><ArrowRight />
               </button>
+            </form>
 
               {showReset && (
-                <form className="reset-form" onSubmit={handleResetPassword}>
+                <form className="reset-form" onSubmit={resetCodeSent ? handleConfirmReset : handleSendResetCode}>
                   <label>Reset password</label>
-                  <input className="login-reset-input" placeholder={t('reset_email_or_id')} value={resetField} onChange={(e) => setResetField(e.target.value)} required />
-                  <button className="login-submit compact" disabled={resetting}><span>{resetting ? 'Sending...' : t('send_reset_link')}</span></button>
-                  {resetMsg && <p className="login-message login-error">{resetMsg}</p>}
-                  {resetLink && <a className="reset-link" href={resetLink}>{t('open_reset_link')}</a>}
+                  <input className="login-reset-input" type="email" autoComplete="email" placeholder={t('reset_email_or_id')} value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} required disabled={resetCodeSent} />
+                  {resetCodeSent && !resetComplete && <>
+                    <input className="login-reset-input" inputMode="numeric" autoComplete="one-time-code" placeholder={t('reset_code')} value={resetCode} onChange={(e) => setResetCode(e.target.value)} maxLength={6} pattern="[0-9]{6}" required />
+                    <input className="login-reset-input" type="password" autoComplete="new-password" placeholder={t('new_password')} value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} minLength={8} required />
+                    <input className="login-reset-input" type="password" autoComplete="new-password" placeholder={t('confirm_password')} value={confirmResetPassword} onChange={(e) => setConfirmResetPassword(e.target.value)} minLength={8} required />
+                  </>}
+                  {!resetComplete && <button className="login-submit compact" disabled={resetting}><span>{resetting ? 'Please wait...' : resetCodeSent ? t('update_password') : t('send_reset_code')}</span></button>}
+                  {resetMsg && <p className={`login-message ${resetComplete || resetCodeSent ? 'login-success' : 'login-error'}`}>{resetMsg}</p>}
                 </form>
               )}
-            </form>
+                </>
           )}
 
           {mode === 'register' && (
@@ -209,7 +208,7 @@ export default function Login() {
               <label>Full name</label>
               <div className="login-field"><UserRound /><input placeholder="Full name" value={regFullName} onChange={(e) => setRegFullName(e.target.value)} required /></div>
               <label>{t('email')}</label>
-              <div className="login-field"><Mail /><input type="email" autoComplete="email" placeholder={t('email')} value={regEmail} onChange={(e) => setRegEmail(e.target.value)} /></div>
+              <div className="login-field"><Mail /><input type="email" autoComplete="email" placeholder={t('email')} value={regEmail} onChange={(e) => setRegEmail(e.target.value)} required /></div>
               <label>Department</label>
               <div className="login-field"><Building2 /><select value={regDepartment} onChange={(e) => setRegDepartment(e.target.value)} required>
                 <option value="" disabled>Select department</option>{DEPARTMENTS.map((department) => <option key={department} value={department}>{department}</option>)}
@@ -221,25 +220,6 @@ export default function Login() {
               <label>Password</label>
               <div className="login-field"><LockKeyhole /><input type={showPassword ? 'text' : 'password'} placeholder="Create password" value={password} onChange={(e) => setPassword(e.target.value)} required /><button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff /> : <Eye />}</button></div>
               <button className="login-submit" disabled={loading}><span>{loading ? 'Creating...' : 'Create account'}</span><ArrowRight /></button>
-            </form>
-          )}
-
-          {mode === 'otp' && (
-            <form className="login-form" onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}>
-              {!otpSent ? (
-                <>
-                  <label>Phone number</label>
-                  <div className="login-field"><UserRound /><input placeholder="+91XXXXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} required /></div>
-                  <button className="login-submit" disabled={loading}><span>{loading ? 'Sending...' : 'Send OTP'}</span><ArrowRight /></button>
-                </>
-              ) : (
-                <>
-                  <label>One-time password</label>
-                  <div className="login-field"><LockKeyhole /><input placeholder="6-digit OTP" value={otp} onChange={(e) => setOtp(e.target.value)} required maxLength={6} /></div>
-                  <button className="login-submit" disabled={loading}><span>{loading ? 'Verifying...' : 'Verify & login'}</span><ArrowRight /></button>
-                  <button type="button" className="forgot-link" onClick={() => setOtpSent(false)}>Change phone number</button>
-                </>
-              )}
             </form>
           )}
 

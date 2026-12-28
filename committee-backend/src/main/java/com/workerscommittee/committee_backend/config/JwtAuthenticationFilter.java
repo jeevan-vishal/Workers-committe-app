@@ -7,12 +7,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -41,6 +43,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         jwt = authHeader.substring(7);
         if (jwtUtil.isTokenValid(jwt)) {
             employeeId = jwtUtil.extractEmployeeId(jwt);
+            String role = jwtUtil.extractRole(jwt);
 
             // 3. If valid and no user is currently authenticated, set the security context
             if (employeeId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
@@ -48,7 +51,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                         employeeId,
                         null,
-                        null // We will add Role-Based Authorities here later for Admin vs Member checks
+                        role == null ? List.of() : List.of(new SimpleGrantedAuthority("ROLE_" + role))
                 );
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 

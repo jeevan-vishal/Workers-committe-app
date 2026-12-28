@@ -81,7 +81,10 @@ export default function Meetings() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <strong style={{ fontSize: 15 }}>{m.title}</strong>
             <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-              {new Date(m.meetingDate).toLocaleString()} {m.venue ? `· ${m.venue}` : ''}
+              {new Date(m.meetingDate).toLocaleString(undefined, {
+                day: '2-digit', month: '2-digit', year: 'numeric',
+                hour: 'numeric', minute: '2-digit',
+              })} {m.venue ? `· ${m.venue}` : ''}
             </p>
             {m.description && <p style={{ fontSize: 13 }}>{m.description}</p>}
           </div>

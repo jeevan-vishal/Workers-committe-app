@@ -37,16 +37,17 @@ export const api = {
   requestOtp: (phone) => request('/auth/login/otp/request', { method: 'POST', body: { phone } }),
   verifyOtp: (phone, token) =>
     request('/auth/login/otp/verify', { method: 'POST', body: { phone, token } }),
-  requestPasswordReset: (body) =>
-    request('/auth/reset-password', { method: 'POST', body }),
-  confirmPasswordReset: (access_token, new_password) =>
-    request('/auth/reset-password/confirm', { method: 'POST', body: { access_token, new_password } }),
+  requestPasswordReset: (email) =>
+    request('/auth/reset-password', { method: 'POST', body: { email } }),
+  confirmPasswordReset: (payload) =>
+    request('/auth/reset-password/confirm', { method: 'POST', body: payload }),
 
   getMembers: (params = '') => request(`/members${params}`),
   getMember: (employeeId) => request(`/members/${employeeId}`),
   getMyProfile: () => request('/members/profile'),
   updateMyProfile: (payload) => request('/members/profile', { method: 'PUT', body: payload }),
-  addMember: (payload) => request('/members/register', { method: 'POST', body: payload }),
+  selfRegister: (payload) => request('/members/register', { method: 'POST', body: payload }),
+  addMember: (payload) => request('/members/admin-register', { method: 'POST', body: payload }),
   uploadPhoto: (formData) => request('/members/photo', { method: 'POST', body: formData, isForm: true }),
 
   getAnnouncements: (category = '') =>
@@ -99,6 +100,7 @@ export const api = {
     request(`/discussions/${discussionId}/messages/${messageId}`, { method: 'DELETE' }),
 
   getBirthdaysToday: () => request('/members/birthdays-today'),
+  sendBirthdayEmailsNow: () => request('/admin/birthday-emails/send-today', { method: 'POST', body: {} }),
   updateMemberRole: (id, role) => request(`/members/${id}/role`, { method: 'PATCH', body: { role } }),
   updateMemberCommitteeRole: (id, committeeRole) =>
     request(`/members/${id}/committee-role`, { method: 'PATCH', body: { committeeRole } }),

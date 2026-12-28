@@ -7,6 +7,7 @@ import com.workerscommittee.committee_backend.entity.Member;
 import com.workerscommittee.committee_backend.entity.Role;
 import com.workerscommittee.committee_backend.repository.MemberRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.multipart.MultipartFile;
 import com.workerscommittee.committee_backend.config.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -27,13 +28,16 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MemberServiceImpl implements MemberService {
 
+    @Value("${app.upload-dir:uploads}")
+    private String uploadDirectory;
+
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
-    private final ResendEmailService resendEmailService;
+    private final EmailService emailService;
 
     @Override
-    public MemberResponseDto registerMember(MemberRequestDto requestDto) {
+    public MemberResponseDto registerMember(MemberRequestDto requestDto, boolean allowAdminRole) {
         if (memberRepository.existsByEmployeeId(requestDto.getEmployeeId())) {
             throw new RuntimeException("Employee ID already exists!");
         }
@@ -43,7 +47,7 @@ public class MemberServiceImpl implements MemberService {
         }
 
         Role role = Role.MEMBER;
-        if (requestDto.getRole() != null && !requestDto.getRole().isBlank()) {
+        if (allowAdminRole && requestDto.getRole() != null && !requestDto.getRole().isBlank()) {
             try {
                 role = Role.valueOf(requestDto.getRole().trim().toUpperCase());
             } catch (IllegalArgumentException e) {
@@ -59,14 +63,13 @@ public class MemberServiceImpl implements MemberService {
                 .email(email == null || email.isBlank() ? null : email)
                 // Hash the password right here!
                 .passwordHash(passwordEncoder.encode(requestDto.getPassword()))
-                // Default to MEMBER when the client omits or sends a lowercase role
                 .role(role)
                 .preferredLanguage(requestDto.getPreferredLanguage())
                 .dateOfBirth(requestDto.getDateOfBirth())
                 .build();
 
         Member savedMember = memberRepository.save(member);
-        resendEmailService.sendWelcomeEmail(savedMember);
+        emailService.sendWelcomeEmail(savedMember);
         return mapToResponseDto(savedMember);
     }
 
@@ -251,7 +254,7 @@ public class MemberServiceImpl implements MemberService {
         else if (contentType.contains("webp")) extension = ".webp";
 
         try {
-            Path uploadsDir = Paths.get(System.getProperty("user.dir"), "uploads").toAbsolutePath().normalize();
+            Path uploadsDir = Paths.get(uploadDirectory).toAbsolutePath().normalize();
             Files.createDirectories(uploadsDir);
 
             String safeEmployeeId = employeeId.replaceAll("[^A-Za-z0-9_-]", "");

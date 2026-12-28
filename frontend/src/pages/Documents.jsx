@@ -9,7 +9,7 @@ const CATEGORIES = [
   { value: '', label: 'All' },
   { value: 'circular', label: 'Circulars' },
   { value: 'policy', label: 'Policies' },
-  { value: 'minutes', label: 'Meeting Minutes' },
+  // { value: 'minutes', label: 'Meeting Minutes' },
   { value: 'general', label: 'General' },
 ]
 

@@ -1010,8 +1010,18 @@ a { color: var(--color-primary); }
   border-color: #5a9879;
   box-shadow: 0 0 0 4px rgba(90, 152, 121, .10);
 }
+.login-field:has(input:-webkit-autofill) { background: #e8f0fe; }
 .login-field > svg { width: 18px; height: 18px; color: #8c9898; }
 .login-field input, .login-field select { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: #172126; font-family: var(--font-body); font-size: 14px; }
+.login-field input:-webkit-autofill,
+.login-field input:-webkit-autofill:hover,
+.login-field input:-webkit-autofill:focus,
+.login-field input:-webkit-autofill:active {
+  -webkit-text-fill-color: #172126;
+  -webkit-box-shadow: 0 0 0 1000px #e8f0fe inset;
+  box-shadow: 0 0 0 1000px #e8f0fe inset;
+  caret-color: #172126;
+}
 .login-field input::placeholder { color: #adb4b2; }
 .password-toggle { width: 34px; height: 34px; display: grid; place-items: center; border: 0; background: transparent; color: #8c9898; cursor: pointer; }
 .password-toggle svg { width: 18px; }

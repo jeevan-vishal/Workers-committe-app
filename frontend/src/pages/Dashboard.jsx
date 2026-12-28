@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowDown, CalendarDays, CalendarOff, Calculator, FileWarning, FolderOpen, HandCoins,
-  LayoutGrid, Megaphone, Pencil, Scale, Users, Vote, X,
+  LayoutGrid, Mail, Megaphone, Pencil, Scale, Users, Vote, X,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
@@ -36,6 +36,8 @@ export default function Dashboard() {
   const [announcements, setAnnouncements] = useState([])
   const [officers, setOfficers] = useState([])
   const [summary, setSummary] = useState({ totalMembers: 0, activeAnnouncements: 0, pendingComplaints: 0, upcomingMeetings: 0 })
+  const [birthdayEmailStatus, setBirthdayEmailStatus] = useState('')
+  const [sendingBirthdayEmails, setSendingBirthdayEmails] = useState(false)
   const [members, setMembers] = useState([])
   const [showEdit, setShowEdit] = useState(false)
   const [editing, setEditing] = useState({})
@@ -84,6 +86,21 @@ export default function Dashboard() {
     setEditing({ key: role.key, label: role.label, value: current?.id ? String(current.id) : '', originalId: current?.id ? String(current.id) : null })
   }
 
+  async function sendBirthdayEmailsNow() {
+    setSendingBirthdayEmails(true)
+    setBirthdayEmailStatus('')
+    try {
+      const result = await api.sendBirthdayEmailsNow()
+      setBirthdayEmailStatus(result.failed > 0
+        ? t('birthday_emails_failed', { count: result.failed })
+        : t('birthday_emails_sent', { count: result.sent }))
+    } catch (err) {
+      setBirthdayEmailStatus(err.message || t('request_failed'))
+    } finally {
+      setSendingBirthdayEmails(false)
+    }
+  }
+
   async function saveEdit() {
     const targetId = editing.value || editing.originalId
     if (!targetId) { setShowEdit(false); return }
@@ -128,10 +145,16 @@ export default function Dashboard() {
               <Megaphone size={17} color="var(--color-primary)" />
               <h3>{t('announcements')}</h3>
               <span className="panel-extra">
+                {isAdmin && wishes.birthdays.length > 0 && (
+                  <button className="link-btn" onClick={sendBirthdayEmailsNow} disabled={sendingBirthdayEmails}>
+                    <Mail size={13} /> {sendingBirthdayEmails ? '...' : t('send_birthday_emails')}
+                  </button>
+                )}
                 <button className="link-btn" onClick={() => navigate('/announcements')}>{t('view_all')}</button>
               </span>
             </header>
             <div className="panel-body">
+              {birthdayEmailStatus && <p className="muted" role="status">{birthdayEmailStatus}</p>}
               {announcements.length === 0 && !hasCelebrations && <p className="empty">{t('no_announcements')}</p>}
               {wishes.birthdays.map((m) => (
                 <div key={`bday-${m.id}`} className="panel-item" style={{ borderLeft: '3px solid var(--color-primary)', paddingLeft: 8 }}>

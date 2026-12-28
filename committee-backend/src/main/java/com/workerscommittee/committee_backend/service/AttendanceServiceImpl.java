@@ -36,7 +36,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final AttendanceRepository attendanceRepository;
     private final MemberRepository memberRepository;
 
-    @Value("${attendance.qr.secret:WorkersCommitteeAttendanceSecret}")
+    @Value("${attendance.qr.secret}")
     private String qrSecret;
 
     @Value("${attendance.office.latitude:13.0827}")

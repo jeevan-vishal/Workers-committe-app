@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 public interface MemberService {
-    MemberResponseDto registerMember(MemberRequestDto requestDto);
+    MemberResponseDto registerMember(MemberRequestDto requestDto, boolean allowAdminRole);
     MemberResponseDto getMemberByEmployeeId(String employeeId);
     List<MemberResponseDto> getAllMembers();
     List<MemberResponseDto> searchMembers(String query);

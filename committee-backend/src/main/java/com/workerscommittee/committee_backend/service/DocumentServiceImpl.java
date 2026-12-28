@@ -7,6 +7,7 @@ import com.workerscommittee.committee_backend.entity.Member;
 import com.workerscommittee.committee_backend.repository.DocumentRepository;
 import com.workerscommittee.committee_backend.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -22,6 +23,9 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class DocumentServiceImpl implements DocumentService {
+
+    @Value("${app.upload-dir:uploads}")
+    private String uploadDirectory;
 
     private static final long MAX_DOC_SIZE = 10L * 1024 * 1024; // 10 MB
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
@@ -53,7 +57,7 @@ public class DocumentServiceImpl implements DocumentService {
                 .orElseThrow(() -> new RuntimeException("Member not found"));
 
         try {
-            Path uploadsDir = Paths.get(System.getProperty("user.dir"), "uploads", "documents")
+                Path uploadsDir = Paths.get(uploadDirectory, "documents")
                     .toAbsolutePath().normalize();
             Files.createDirectories(uploadsDir);
 
@@ -100,9 +104,9 @@ public class DocumentServiceImpl implements DocumentService {
 
         try {
             if (document.getFileUrl() != null && document.getFileUrl().startsWith("/uploads/")) {
-                Path filePath = Paths.get(System.getProperty("user.dir"), document.getFileUrl().substring(1))
-                        .toAbsolutePath().normalize();
-                Files.deleteIfExists(filePath);
+                Path uploadsRoot = Paths.get(uploadDirectory).toAbsolutePath().normalize();
+                Path filePath = uploadsRoot.resolve(document.getFileUrl().substring("/uploads/".length())).normalize();
+                if (filePath.startsWith(uploadsRoot)) Files.deleteIfExists(filePath);
             }
         } catch (IOException ignored) {
             // If the physical file cannot be removed, still remove the record

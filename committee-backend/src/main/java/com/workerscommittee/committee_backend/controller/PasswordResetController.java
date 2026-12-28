@@ -22,15 +22,15 @@ public class PasswordResetController {
 
     @PostMapping
     public ResponseEntity<Map<String, String>> requestCode(@Valid @RequestBody PasswordResetRequestDto request) {
-        passwordResetService.requestCode(request.employeeId());
+        passwordResetService.requestCode(request.email());
         return ResponseEntity.ok(Map.of(
-                "message", "If the employee ID has an active account with a registered phone number, a code has been sent."
+            "message", "If an active account uses this email, a verification code has been sent."
         ));
     }
 
     @PostMapping("/confirm")
     public ResponseEntity<Map<String, String>> confirmReset(@Valid @RequestBody PasswordResetConfirmDto request) {
-        passwordResetService.confirmReset(request.employeeId(), request.code(), request.newPassword());
+        passwordResetService.confirmReset(request.email(), request.code(), request.newPassword());
         return ResponseEntity.ok(Map.of("message", "Password updated successfully."));
     }
 }

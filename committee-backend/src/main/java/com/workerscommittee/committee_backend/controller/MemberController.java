@@ -32,7 +32,13 @@ public class MemberController {
     // POST: http://localhost:8080/api/members/register
     @PostMapping("/register")
     public ResponseEntity<MemberResponseDto> registerMember(@RequestBody MemberRequestDto requestDto) {
-        MemberResponseDto response = memberService.registerMember(requestDto);
+        MemberResponseDto response = memberService.registerMember(requestDto, false);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @PostMapping("/admin-register")
+    public ResponseEntity<MemberResponseDto> registerAdminManagedMember(@RequestBody MemberRequestDto requestDto) {
+        MemberResponseDto response = memberService.registerMember(requestDto, true);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
