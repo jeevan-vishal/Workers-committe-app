@@ -11,7 +11,7 @@ export function AuthProvider({ children }) {
 
   const refreshMember = async () => {
     if (!session) return
-    const { data } = await supabase.from('members').select('*').eq('employeeId', session.user.id).single()
+    const { data } = await supabase.from('members').select('*').eq('id', session.user.id).single()
     setMember(data)
   }
 
