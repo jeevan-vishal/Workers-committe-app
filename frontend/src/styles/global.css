@@ -661,6 +661,8 @@ a { color: var(--color-primary); }
   border-radius: 999px;
   color: #fff;
 }
+.role-admin { background: #0f766e; }
+.role-member { background: #64748b; }
 .role-president { background: #e8790a; }
 .role-secretary { background: #0284c7; }
 .role-treasurer { background: #16a34a; }

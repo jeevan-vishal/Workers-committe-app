@@ -47,8 +47,8 @@ export default function Dashboard() {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(new Date())
   const roleLabel = (m) =>
-    m.committee_role
-      ? t(m.committee_role.toLowerCase())
+    (m.committeeRole || m.committee_role)
+      ? t((m.committeeRole || m.committee_role).toLowerCase())
       : m.role === 'ADMIN'
         ? t('admin_role')
         : t('member_role')
@@ -74,11 +74,13 @@ export default function Dashboard() {
     })
   }, [])
 
-  const loggedIn = officers.some((o) => o.member && o.member.id === member?.id)
+  const isSameMember = (m) =>
+    (m.id != null && member?.id != null && m.id === member.id) ||
+    (m.employeeId && member?.employeeId && m.employeeId.toLowerCase() === member.employeeId.toLowerCase())
+
+  const loggedIn = officers.some((o) => o.member && isSameMember(o.member)) || !member?.id
     ? null
-    : member?.id
-      ? member
-      : null
+    : member
 
   function openEdit(role) {
     const current = officers.find((o) => o.key === role.key)?.member
@@ -223,7 +225,13 @@ export default function Dashboard() {
                       <b>{loggedIn.fullName}</b>
                       <small>{loggedIn.designation || loggedIn.department || ''}</small>
                     </div>
-                    <span className="role-badge">{t('member_role')}</span>
+                    <span
+                      className={`role-badge ${(loggedIn.committeeRole || loggedIn.committee_role)
+                        ? ROLE_BADGE[loggedIn.committeeRole || loggedIn.committee_role] || ''
+                        : loggedIn.role === 'ADMIN' ? 'role-admin' : 'role-member'}`}
+                    >
+                      {roleLabel(loggedIn)}
+                    </span>
                   </div>
                   <div className="hier-arrow"><ArrowDown size={15} /></div>
                 </div>

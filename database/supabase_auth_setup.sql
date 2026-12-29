@@ -18,6 +18,10 @@ create table if not exists public.members (
   updated_at timestamptz not null default now()
 );
 
+grant select, insert, update, delete on public.members to authenticated;
+grant select on public.members to anon;
+grant select, insert, update, delete on public.members to service_role;
+
 alter table public.members enable row level security;
 
 create or replace function public.set_members_updated_at()

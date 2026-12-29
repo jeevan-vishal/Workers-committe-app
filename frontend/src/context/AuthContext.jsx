@@ -3,6 +3,21 @@ import { supabase } from '../services/supabase'
 
 const AuthContext = createContext(null)
 
+function normalizeMember(row) {
+  if (!row) return row
+  return {
+    ...row,
+    fullName: row.fullName ?? row.full_name,
+    employeeId: row.employeeId ?? row.employee_id,
+    phoneNumber: row.phoneNumber ?? row.phone_number,
+    profilePhotoUrl: row.profilePhotoUrl ?? row.profile_photo_url,
+    committeeRole: row.committeeRole ?? row.committee_role,
+    preferredLanguage: row.preferredLanguage ?? row.preferred_language,
+    dateOfBirth: row.dateOfBirth ?? row.date_of_birth,
+    isActive: row.isActive ?? row.is_active,
+  }
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [member, setMember] = useState(null)
@@ -12,7 +27,7 @@ export function AuthProvider({ children }) {
   const refreshMember = async () => {
     if (!session) return
     const { data } = await supabase.from('members').select('*').eq('id', session.user.id).single()
-    setMember(data)
+    setMember(normalizeMember(data))
   }
 
   useEffect(() => {
@@ -35,7 +50,7 @@ export function AuthProvider({ children }) {
     async function loadProfile() {
       if (!session) { setMember(null); return }
       const { data } = await supabase.from('members').select('*').eq('id', session.user.id).single()
-      setMember(data)
+      setMember(normalizeMember(data))
     }
     loadProfile()
   }, [session])
