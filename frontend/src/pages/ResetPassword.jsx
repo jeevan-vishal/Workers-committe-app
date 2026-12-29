@@ -1,24 +1,33 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { api } from '../services/api'
+import { supabase } from '../services/supabase'
 
 export default function ResetPassword() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const token = new URLSearchParams(window.location.hash.slice(1)).get('access_token')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
+  const [validLink, setValidLink] = useState(false)
+  const [checking, setChecking] = useState(true)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setValidLink(Boolean(data.session))
+      setChecking(false)
+    })
+  }, [])
 
   async function submit(e) {
     e.preventDefault()
     if (pw !== pw2) { setMsg(t('password_mismatch')); return }
     setLoading(true); setMsg('')
     try {
-      await api.confirmPasswordReset(token, pw)
+      const { error } = await supabase.auth.updateUser({ password: pw })
+      if (error) throw error
       setDone(true)
     } catch (err) {
       setMsg(err.message)
@@ -27,7 +36,9 @@ export default function ResetPassword() {
     }
   }
 
-  if (!token) {
+  if (checking) return null
+
+  if (!validLink) {
     return (
       <div className="app-shell" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '100vh' }}>
         <div className="card">
