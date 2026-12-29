@@ -1,10 +1,10 @@
 # Deployment
 
-## Vercel Frontend
+## Netlify Frontend
 
-Create a Vercel project with the repository's `frontend` directory as its root. Use `npm run build` and `dist` as the output directory. The existing `frontend/vercel.json` keeps client-side routes working.
+Create a Netlify site with the repository's `frontend` directory as its base directory. Use `npm run build` and `dist` as the publish directory. `frontend/netlify.toml` contains the SPA fallback and proxies `/api/*` and `/uploads/*` to the Render service.
 
-Set the Vercel build-time variable `VITE_API_BASE_URL` to the Render backend's HTTPS origin, without an `/api` suffix. For example: `https://worker-committee-api.onrender.com`. The frontend adds `/api` to requests.
+The deployed site origin is configured in the Render blueprint as `https://worker-committe.netlify.app`. If the Netlify site name changes, update `APP_CORS_ALLOWED_ORIGINS` in Render and redeploy the backend.
 
 ## Render Backend
 
@@ -26,7 +26,7 @@ Set these environment variables on the backend host:
 | `GMAIL_APP_PASSWORD` | Gmail App Password, stored as a secret |
 | `UPLOAD_DIR` | Persistent writable directory mounted by the host, such as `/var/lib/worker-committee/uploads` |
 
-Set `APP_CORS_ALLOWED_ORIGINS` to the exact Vercel production URL. `DDL_AUTO` defaults to `update` for the current project setup. For production, apply and verify schema migrations before setting `DDL_AUTO=validate`. SQL logging is off by default; keep `SHOW_SQL=false` in production.
+`DDL_AUTO` defaults to `update` for the current project setup. For production, apply and verify schema migrations before setting `DDL_AUTO=validate`. SQL logging is off by default; keep `SHOW_SQL=false` in production.
 
 Uploaded files are stored on disk, so the Render persistent disk must be mounted at `UPLOAD_DIR=/var/data/uploads`. Run a single backend instance unless storage and scheduled birthday-email coordination are moved to shared services. Render's persistent disk requires a paid web-service plan.
 
