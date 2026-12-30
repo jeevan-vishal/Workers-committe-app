@@ -1,13 +1,18 @@
 package com.workerscommittee.committee_backend.service;
 
 import com.workerscommittee.committee_backend.entity.Member;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+
+import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
 
 @Service
 public class EmailService {
@@ -18,6 +23,9 @@ public class EmailService {
 
     @Value("${mail.from:}")
     private String fromEmail;
+
+    @Value("${mail.from-name:Workers Committee}")
+    private String fromName;
 
     public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
@@ -30,39 +38,34 @@ public class EmailService {
             return;
         }
 
-        String name = member.getFullName() == null ? "there" : member.getFullName();
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(fromEmail);
-        message.setTo(member.getEmail());
-        message.setSubject("Welcome to Workers Committee");
-        message.setText("Hello " + name + ",\n\n"
-                + "Your Workers Committee account has been created. You can now sign in using your employee ID.\n\n"
-                + "Regards,\nWorkers Committee");
+        String name = member.getFullName() == null || member.getFullName().isBlank() ? "Member" : member.getFullName();
+        String text = "Dear " + name + ",\n\n"
+                + "Welcome to Workers Committee! Your account has been created successfully.\n\n"
+                + "Employee ID: " + member.getEmployeeId() + "\n"
+                + "You can sign in to the Workers Committee portal using your Employee ID and password.\n\n"
+                + "Warm regards,\nWorkers Committee";
 
         try {
-            mailSender.send(message);
-        } catch (MailException e) {
+            mailSender.send(buildMessage(member.getEmail(), "Welcome to Workers Committee", text));
+        } catch (MailException | MessagingException | UnsupportedEncodingException e) {
             log.warn("Could not send welcome email for member {}", member.getEmployeeId(), e);
         }
     }
 
     public void sendPasswordResetCode(Member member, String code) {
         if (!isConfigured()) {
-            throw new IllegalStateException("Gmail email delivery is not configured. Contact an administrator.");
+            throw new IllegalStateException("Email delivery is not configured. Contact an administrator.");
         }
 
-        String name = member.getFullName() == null ? "there" : member.getFullName();
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(fromEmail);
-        message.setTo(member.getEmail());
-        message.setSubject("Workers Committee password reset code");
-        message.setText("Hello " + name + ",\n\n"
-                + "Your password reset code is " + code + ". It expires in 10 minutes.\n\n"
-                + "If you did not request this, you can ignore this email.");
+        String name = member.getFullName() == null || member.getFullName().isBlank() ? "Member" : member.getFullName();
+        String text = "Dear " + name + ",\n\n"
+                + "Your Workers Committee password reset verification code is: " + code + "\n\n"
+                + "This code expires in 10 minutes. If you did not request this, you can ignore this email.\n\n"
+                + "Regards,\nWorkers Committee";
 
         try {
-            mailSender.send(message);
-        } catch (MailException e) {
+            mailSender.send(buildMessage(member.getEmail(), "Workers Committee password reset code", text));
+        } catch (MailException | MessagingException | UnsupportedEncodingException e) {
             log.warn("Could not send a password reset email for member {}", member.getEmployeeId(), e);
             throw new IllegalStateException("Could not send the password reset email. Try again later.");
         }
@@ -74,21 +77,30 @@ public class EmailService {
             throw new IllegalStateException("Gmail SMTP is not configured for birthday email.");
         }
 
-        String name = member.getFullName() == null ? "there" : member.getFullName();
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(fromEmail);
-        message.setTo(member.getEmail());
-        message.setSubject("Happy Birthday from Workers Committee");
-        message.setText("Hello " + name + ",\n\n"
-                + "Wishing you a very happy birthday, good health, and a wonderful year ahead!\n\n"
-                + "Warm wishes,\nWorkers Committee");
+        String name = member.getFullName() == null || member.getFullName().isBlank() ? "Member" : member.getFullName();
+        String text = "Dear " + name + ",\n\n"
+                + "Happy Birthday!\n\n"
+                + "On behalf of everyone at Workers Committee, we wish you a very happy birthday, "
+                + "good health, happiness, and a wonderful year ahead.\n\n"
+                + "Warm wishes,\nWorkers Committee";
 
         try {
-            mailSender.send(message);
-        } catch (MailException e) {
+            mailSender.send(buildMessage(member.getEmail(), "Happy Birthday from Workers Committee", text));
+        } catch (MailException | MessagingException | UnsupportedEncodingException e) {
             log.warn("Could not send birthday email for member {}", member.getEmployeeId(), e);
             throw new IllegalStateException("Could not send the birthday email.");
         }
+    }
+
+    private MimeMessage buildMessage(String to, String subject, String text) throws MessagingException, UnsupportedEncodingException {
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, false, StandardCharsets.UTF_8.name());
+        helper.setFrom(fromEmail, fromName == null || fromName.isBlank() ? "Workers Committee" : fromName.trim());
+        helper.setReplyTo(fromEmail);
+        helper.setTo(to.trim());
+        helper.setSubject(subject);
+        helper.setText(text, false);
+        return message;
     }
 
     private boolean isConfigured() {

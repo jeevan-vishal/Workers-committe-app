@@ -37,22 +37,11 @@ export default function Login() {
     e.preventDefault()
     setError(''); setLoading(true)
     try {
-      let loginEmail = employeeId.trim()
-
-      if (!loginEmail.includes('@')) {
-        const { data, error } = await supabase.rpc('employee_login_email', {
-          p_employee_id: loginEmail,
-        })
-        if (error) throw error
-        loginEmail = Array.isArray(data) ? data[0]?.email : data?.email
-        if (!loginEmail) throw new Error('Invalid Employee ID or Password')
-      }
-
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: loginEmail,
-        password,
+      const result = await api.loginEmployeeId(employeeId.trim(), password)
+      await supabase.auth.setSession({
+        access_token: result.token,
+        refresh_token: result.token,
       })
-      if (signInError) throw signInError
     } catch (err) {
       setError(err.message || 'Request failed')
     } finally {
@@ -64,24 +53,24 @@ export default function Login() {
     e.preventDefault()
     setError(''); setSuccess(''); setLoading(true)
     try {
-      const { error: signUpError } = await supabase.auth.signUp({
+      await api.selfRegister({
+        employeeId: employeeId.trim(),
+        fullName: regFullName.trim(),
         email: regEmail.trim(),
+        department: regDepartment,
+        phoneNumber: regPhone.trim(),
         password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/`,
-          data: {
-            employee_id: employeeId.trim(),
-            full_name: regFullName.trim(),
-            department: regDepartment,
-            phone_number: regPhone.trim(),
-            date_of_birth: regDob || null,
-            role: 'MEMBER',
-          },
-        },
+        dateOfBirth: regDob || null,
       })
-      if (signUpError) throw signUpError
-      setSuccess('Account created! Check your email if confirmation is required, then log in.')
+      setSuccess('Account created! A welcome email from Workers Committee has been sent to your email address. You can now log in.')
       setMode('employee')
+      setEmployeeId('')
+      setPassword('')
+      setRegFullName('')
+      setRegEmail('')
+      setRegDepartment('')
+      setRegPhone('')
+      setRegDob('')
     } catch (err) {
       setError(err.message || 'Request failed')
     } finally {
@@ -93,10 +82,7 @@ export default function Login() {
     e.preventDefault()
     setResetMsg(''); setResetting(true)
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`,
-      })
-      if (resetError) throw resetError
+      await api.requestPasswordReset(resetEmail.trim())
       setResetCodeSent(true)
       setResetMsg(t('reset_code_sent'))
     } catch (err) {
@@ -108,8 +94,24 @@ export default function Login() {
 
   async function handleConfirmReset(e) {
     e.preventDefault()
-    setResetMsg('')
-    setResetComplete(true)
+    if (resetPassword !== confirmResetPassword) {
+      setResetMsg(t('password_mismatch'))
+      return
+    }
+    setResetMsg(''); setResetting(true)
+    try {
+      await api.confirmPasswordReset({
+        email: resetEmail.trim(),
+        code: resetCode.trim(),
+        newPassword: resetPassword,
+      })
+      setResetComplete(true)
+      setResetMsg(t('password_updated'))
+    } catch (err) {
+      setResetMsg(err.message)
+    } finally {
+      setResetting(false)
+    }
   }
 
   return (
@@ -191,13 +193,16 @@ export default function Login() {
             </form>
 
               {showReset && (
-                <form className="reset-form" onSubmit={handleSendResetCode}>
+                <form className="reset-form" onSubmit={resetCodeSent ? handleConfirmReset : handleSendResetCode}>
                   <label>Reset password</label>
                   <input className="login-reset-input" type="email" autoComplete="email" placeholder={t('reset_email_or_id')} value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} required disabled={resetCodeSent} />
-                  {!resetCodeSent && (
-                    <button className="login-submit compact" disabled={resetting}><span>{resetting ? 'Please wait...' : t('send_reset_link')}</span></button>
-                  )}
-                  {resetMsg && <p className={`login-message ${resetCodeSent ? 'login-success' : 'login-error'}`}>{resetMsg}</p>}
+                  {resetCodeSent && !resetComplete && <>
+                    <input className="login-reset-input" inputMode="numeric" autoComplete="one-time-code" placeholder={t('reset_code')} value={resetCode} onChange={(e) => setResetCode(e.target.value)} maxLength={6} pattern="[0-9]{6}" required />
+                    <input className="login-reset-input" type="password" autoComplete="new-password" placeholder={t('new_password')} value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} minLength={8} required />
+                    <input className="login-reset-input" type="password" autoComplete="new-password" placeholder={t('confirm_password')} value={confirmResetPassword} onChange={(e) => setConfirmResetPassword(e.target.value)} minLength={8} required />
+                  </>}
+                  {!resetComplete && <button className="login-submit compact" disabled={resetting}><span>{resetting ? 'Please wait...' : resetCodeSent ? t('update_password') : t('send_reset_code')}</span></button>}
+                  {resetMsg && <p className={`login-message ${resetComplete || resetCodeSent ? 'login-success' : 'login-error'}`}>{resetMsg}</p>}
                 </form>
               )}
                 </>

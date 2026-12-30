@@ -1,18 +1,7 @@
-import { createClient } from '@supabase/supabase-js'
-
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 const STORAGE_KEY = 'workers_committee_session'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
-  },
-})
+const listeners = new Set()
 
 function decodeToken(token) {
   try {
@@ -81,4 +70,24 @@ async function fetchProfile() {
   })
   if (!res.ok) return { data: null, error: new Error('Could not load profile') }
   return { data: await res.json(), error: null }
+}
+
+export const supabase = {
+  auth: authStub,
+  from(table) {
+    return {
+      select() {
+        return {
+          eq() {
+            return {
+              single() {
+                if (table === 'members') return fetchProfile()
+                return Promise.resolve({ data: null, error: null })
+              },
+            }
+          },
+        }
+      },
+    }
+  },
 }
