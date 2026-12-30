@@ -69,7 +69,17 @@ public class MemberServiceImpl implements MemberService {
                 .build();
 
         Member savedMember = memberRepository.save(member);
-        emailService.sendWelcomeEmail(savedMember);
+        Member welcomeMember = savedMember;
+        Thread welcomeThread = new Thread(() -> {
+            try {
+                emailService.sendWelcomeEmail(welcomeMember);
+            } catch (Exception e) {
+                // Never block or fail registration because of email delivery
+            }
+        });
+        welcomeThread.setName("welcome-email-" + savedMember.getEmployeeId());
+        welcomeThread.setDaemon(true);
+        welcomeThread.start();
         return mapToResponseDto(savedMember);
     }
 
