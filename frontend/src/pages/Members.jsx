@@ -134,6 +134,7 @@ export default function Members() {
           deleting={bulk.deleting}
           onToggleAll={bulk.toggleAll}
           onDelete={removeSelectedMembers}
+          hideSelectAll
         />
       )}
       {members.map((m) => (

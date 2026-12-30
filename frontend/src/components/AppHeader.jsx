@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  Bell, ChevronDown, LogOut, Mail, Maximize, Minimize, Search, Settings as SettingsIcon, X, Wallet,
+  Bell, ChevronDown, LogOut, Maximize, Minimize, Settings as SettingsIcon, Wallet,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
@@ -46,7 +46,6 @@ export default function AppHeader() {
   const menuRef = useRef(null)
   const notifRef = useRef(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
   const [isFull, setIsFull] = useState(false)
   const [loanNotifs, setLoanNotifs] = useState([])
   const [notifOpen, setNotifOpen] = useState(false)
@@ -89,13 +88,6 @@ export default function AppHeader() {
       setIsFull(false)
     } else {
       document.documentElement.requestFullscreen().then(() => setIsFull(true)).catch(() => {})
-    }
-  }
-
-  function onSearchKeyDown(e) {
-    if (e.key === 'Enter') {
-      navigate('/members')
-      setSearchOpen(false)
     }
   }
 
@@ -163,23 +155,6 @@ export default function AppHeader() {
         <div className="sub-inner">
           <h2 className="page-title">{t(pageKey)}</h2>
           <div className="sub-actions">
-            {searchOpen && (
-              <span className="search-box">
-                <input
-                  autoFocus
-                  className="header-search"
-                  placeholder={t('search')}
-                  onBlur={() => setSearchOpen(false)}
-                  onKeyDown={onSearchKeyDown}
-                />
-                <button className="icon-btn" onClick={() => setSearchOpen(false)} title="Close">
-                  <X size={15} />
-                </button>
-              </span>
-            )}
-            <button className="icon-btn" onClick={() => setSearchOpen((o) => !o)} title={t('search')}>
-              <Search size={17} />
-            </button>
             <button className="icon-btn" title={t('notifications')} onClick={toggleNotifications}
                     style={{ position: 'relative' }}>
               <Bell size={17} />
@@ -207,9 +182,6 @@ export default function AppHeader() {
                 ))}
               </div>
             )}
-            <button className="icon-btn" title={t('messages')}>
-              <Mail size={17} />
-            </button>
             <button className="icon-btn" onClick={toggleFullscreen} title={t('fullscreen')}>
               {isFull ? <Minimize size={17} /> : <Maximize size={17} />}
             </button>

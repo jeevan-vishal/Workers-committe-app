@@ -56,21 +56,23 @@ export function useBulkDelete(items) {
   return { selectedIds, selectedCount, allSelected, deleting, toggleOne, toggleAll, drop, removeSelected }
 }
 
-export default function BulkDeleteBar({ total, selectedCount, allSelected, deleting, onToggleAll, onDelete }) {
+export default function BulkDeleteBar({ total, selectedCount, allSelected, deleting, onToggleAll, onDelete, hideSelectAll = false }) {
   if (!total) return null
   return (
-    <div className="card bulk-delete-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', padding: '10px 14px' }}>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
-        <input
-          type="checkbox"
-          aria-label="Select all"
-          checked={allSelected}
-          ref={(el) => { if (el) el.indeterminate = selectedCount > 0 && !allSelected }}
-          onChange={onToggleAll}
-          disabled={deleting}
-        />
-        Select all ({total})
-      </label>
+    <div className="card bulk-delete-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: hideSelectAll ? 'flex-end' : 'space-between', gap: 10, flexWrap: 'wrap', padding: '10px 14px' }}>
+      {!hideSelectAll && (
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+          <input
+            type="checkbox"
+            aria-label="Select all"
+            checked={allSelected}
+            ref={(el) => { if (el) el.indeterminate = selectedCount > 0 && !allSelected }}
+            onChange={onToggleAll}
+            disabled={deleting}
+          />
+          Select all ({total})
+        </label>
+      )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {selectedCount > 0 && (
           <span className="bulk-selected-count" style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{selectedCount} selected</span>
@@ -83,7 +85,7 @@ export default function BulkDeleteBar({ total, selectedCount, allSelected, delet
           onClick={onDelete}
         >
           <Trash2 size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-          {deleting ? 'Deleting...' : allSelected && selectedCount > 0 ? `Delete All (${selectedCount})` : `Delete Selected (${selectedCount})`}
+          {deleting ? 'Deleting...' : !hideSelectAll && allSelected && selectedCount > 0 ? `Delete All (${selectedCount})` : `Delete Selected (${selectedCount})`}
         </button>
       </div>
     </div>
