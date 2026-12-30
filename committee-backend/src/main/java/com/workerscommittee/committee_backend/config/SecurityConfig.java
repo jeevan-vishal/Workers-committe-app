@@ -53,7 +53,8 @@ public class SecurityConfig {
                             "/api/leave/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE,
                             "/api/members/**", "/api/announcements/**", "/api/complaints/**",
-                            "/api/documents/**", "/api/meetings/**", "/api/attendance/**").hasRole("ADMIN")
+                            "/api/documents/**", "/api/meetings/**", "/api/attendance/**",
+                            "/api/loans/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/uploads/**").permitAll()
                         .anyRequest().authenticated()

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FileText } from 'lucide-react'
+import { FileText, Trash2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
+import BulkDeleteBar, { useBulkDelete } from '../components/BulkDeleteBar'
 
 const APPROVAL_ROLES = [
   { key: 'treasurer', labelKey: 'treasurer' },
@@ -76,16 +77,24 @@ export default function LoanApplication() {
     acknowledgedSignature: false,
   })
 
+  const bulk = useBulkDelete(isAdmin && tab === 'records' ? records : [])
+
+  useEffect(() => { setMemberFresh(member) }, [member])
+
   useEffect(() => {
     setMemberFresh(member)
+    const committee0 = ['PRESIDENT', 'SECRETARY', 'TREASURER'].includes(member?.committeeRole)
+    const admin0 = ['ADMIN', 'SUPER_ADMIN'].includes(member?.role)
+    api.myLoanApplications().then(setMine).catch(() => {})
+    if (committee0) api.loanApprovals().then(setApprovals).catch(() => {})
+    if (committee0 || admin0) api.loanRecords().then(setRecords).catch(() => {})
     api.getMyProfile()
       .then((p) => {
         setMemberFresh(p)
         const committee = ['PRESIDENT', 'SECRETARY', 'TREASURER'].includes(p?.committeeRole)
         const admin = ['ADMIN', 'SUPER_ADMIN'].includes(p?.role)
-        api.myLoanApplications().then(setMine).catch(() => {})
-        if (committee) api.loanApprovals().then(setApprovals).catch(() => {})
-        if (committee || admin) api.loanRecords().then(setRecords).catch(() => {})
+        if (committee && !committee0) api.loanApprovals().then(setApprovals).catch(() => {})
+        if ((committee || admin) && !(committee0 || admin0)) api.loanRecords().then(setRecords).catch(() => {})
       })
       .catch(() => {})
   }, [])
@@ -143,6 +152,34 @@ export default function LoanApplication() {
       loadAll()
     } catch (err) {
       setMsg(err.message); setIsError(true)
+    }
+  }
+
+  async function removeLoan(l) {
+    if (!window.confirm(`Delete loan record ${l.applicationNo} for ${l.empName || l.empNo}?`)) return
+    setMsg(''); setIsError(false)
+    try {
+      await api.deleteLoan(l.id)
+      bulk.drop(l.id)
+      await Promise.all([loadAll(), api.myLoanApplications().then(setMine).catch(() => {})])
+    } catch (err) {
+      setMsg(err.message); setIsError(true)
+    }
+  }
+
+  async function removeSelectedLoans() {
+    setMsg(''); setIsError(false)
+    const res = await bulk.removeSelected({
+      itemNoun: 'loan records',
+      deleteFn: (id) => api.deleteLoan(id),
+      reload: () => Promise.all([loadAll(), api.myLoanApplications().then(setMine).catch(() => {})]),
+    })
+    if (res) {
+      if (res.failed > 0) {
+        setMsg(`Deleted ${res.deleted} of ${res.total} loan records. ${res.failed} could not be deleted.`); setIsError(true)
+      } else {
+        setMsg(`Deleted ${res.deleted} loan record(s)`); setIsError(false)
+      }
     }
   }
 
@@ -314,12 +351,42 @@ export default function LoanApplication() {
         </>
       )}
 
+      {tab === 'records' && isAdmin && (
+        <BulkDeleteBar
+          total={records.length}
+          selectedCount={bulk.selectedCount}
+          allSelected={bulk.allSelected}
+          deleting={bulk.deleting}
+          onToggleAll={bulk.toggleAll}
+          onDelete={removeSelectedLoans}
+        />
+      )}
       {tab === 'records' && records.length === 0 && <p style={{ padding: '12px 16px', fontSize: 13, color: 'var(--color-text-muted)' }}>{t('no_loan_records')}</p>}
       {tab === 'records' && records.map((l) => (
-        <div key={l.id} className="card">
+        <div key={l.id} className="card" style={bulk.selectedIds.has(l.id) ? { outline: '2px solid var(--color-primary)' } : undefined}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-            <strong style={{ fontSize: 13 }}>{t('loan_no')}: {l.applicationNo}</strong>
-            {statusBadge(l.status)}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              {isAdmin && (
+                <input
+                  type="checkbox"
+                  checked={bulk.selectedIds.has(l.id)}
+                  onChange={() => bulk.toggleOne(l.id)}
+                  aria-label={`Select loan ${l.applicationNo}`}
+                  title="Select loan record"
+                  disabled={bulk.deleting}
+                />
+              )}
+              <strong style={{ fontSize: 13 }}>{t('loan_no')}: {l.applicationNo}</strong>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {statusBadge(l.status)}
+              {isAdmin && (
+                <button className="btn btn-outline" style={{ fontSize: 11, padding: '4px 8px', color: 'var(--color-danger)' }}
+                        onClick={() => removeLoan(l)} title="Delete loan record" disabled={bulk.deleting}>
+                  <Trash2 size={13} />
+                </button>
+              )}
+            </div>
           </div>
           <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '6px 0 0' }}>
             {t('applicant')}: {l.empName} · {l.empNo} · {l.dept}

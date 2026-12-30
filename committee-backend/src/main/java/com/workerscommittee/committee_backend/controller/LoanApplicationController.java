@@ -61,6 +61,13 @@ public class LoanApplicationController {
         return ResponseEntity.ok(loanApplicationService.getAllRecords(currentEmployeeId()));
     }
 
+    // DELETE /api/loans/{id} - admin only
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, String>> deleteApplication(@PathVariable Long id) {
+        loanApplicationService.deleteApplication(id, currentEmployeeId());
+        return ResponseEntity.ok(Collections.singletonMap("message", "Loan record deleted"));
+    }
+
     // GET /api/loans/notifications - my notifications
     @GetMapping("/notifications")
     public ResponseEntity<List<LoanNotificationResponseDto>> getMyNotifications() {

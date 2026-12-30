@@ -173,6 +173,7 @@ export const api = {
   loanApprovals: () => request('/loans/approvals'),
   reviewLoanApplication: (id, payload) => request(`/loans/${id}/review`, { method: 'PATCH', body: payload }),
   loanRecords: () => request('/loans/records'),
+  deleteLoan: (id) => request(`/loans/${id}`, { method: 'DELETE' }),
   myLoanNotifications: () => request('/loans/notifications'),
   unreadLoanNotificationCount: () => request('/loans/notifications/count'),
   markLoanNotificationRead: (id) => request(`/loans/notifications/${id}/read`, { method: 'POST' }),

@@ -18,6 +18,27 @@ function normalizeMember(row) {
   }
 }
 
+const PROFILE_CACHE_KEY = 'workers_committee_profile'
+
+function readCachedProfile(activeSession) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PROFILE_CACHE_KEY))
+    if (!raw || !activeSession?.user?.id) return null
+    const id = raw.employeeId || raw.employee_id
+    if (id && id.toLowerCase() === String(activeSession.user.id).toLowerCase()) return normalizeMember(raw)
+    return null
+  } catch {
+    return null
+  }
+}
+
+function saveCachedProfile(profile) {
+  try {
+    if (profile) localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(profile))
+    else localStorage.removeItem(PROFILE_CACHE_KEY)
+  } catch {}
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [member, setMember] = useState(null)
@@ -26,18 +47,24 @@ export function AuthProvider({ children }) {
 
   const applyProfileForSession = async (activeSession) => {
     if (!activeSession) {
+      saveCachedProfile(null)
       setMember(null)
       return
     }
+    const cached = readCachedProfile(activeSession)
+    setMember((prev) => prev || cached)
     const { data, invalidAuth } = await supabase.from('members').select('*').eq('id', activeSession.user.id).single()
     if (data) {
-      setMember(normalizeMember(data))
+      const normalized = normalizeMember(data)
+      saveCachedProfile(normalized)
+      setMember(normalized)
     } else if (invalidAuth) {
+      saveCachedProfile(null)
       await supabase.auth.signOut()
       setSession(null)
       setMember(null)
     } else {
-      setMember((prev) => prev || { employeeId: activeSession.user.id, role: activeSession.user.role })
+      setMember((prev) => prev || cached || { employeeId: activeSession.user.id, role: activeSession.user.role })
     }
   }
 
@@ -66,6 +93,7 @@ export function AuthProvider({ children }) {
   }, [session])
 
   const signOut = async () => {
+    saveCachedProfile(null)
     await supabase.auth.signOut()
     setSession(null)
     setMember(null)

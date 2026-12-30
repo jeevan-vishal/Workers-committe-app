@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { FileText, Download, Trash2, Upload } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
+import BulkDeleteBar, { useBulkDelete } from '../components/BulkDeleteBar'
 
 const CATEGORIES = [
   { value: '', label: 'All' },
@@ -31,10 +32,11 @@ export default function Documents() {
     const qs = new URLSearchParams()
     if (category) qs.set('category', category)
     if (search) qs.set('search', search)
-    api.getDocuments(`?${qs.toString()}`).then((list) =>
+    return api.getDocuments(`?${qs.toString()}`).then((list) =>
       setDocs(list.filter((d) => d.category !== 'LABOUR_LAW'))
     )
   }
+  const bulk = useBulkDelete(isAdmin ? docs : [])
 
   useEffect(() => {
     load()
@@ -67,10 +69,20 @@ export default function Documents() {
     if (!window.confirm(`Delete "${d.title}"?`)) return
     try {
       await api.deleteDocument(d.id)
+      bulk.drop(d.id)
       load()
     } catch (err) {
       setMsg(err.message)
     }
+  }
+
+  async function removeSelectedDocs() {
+    const res = await bulk.removeSelected({
+      itemNoun: 'documents',
+      deleteFn: (id) => api.deleteDocument(id),
+      reload: () => load(),
+    })
+    if (res && res.failed > 0) setMsg(`Deleted ${res.deleted} of ${res.total} documents. ${res.failed} could not be deleted.`)
   }
 
   async function downloadDoc(d) {
@@ -138,8 +150,30 @@ export default function Documents() {
         </div>
       </div>
 
+      {isAdmin && docs.length > 0 && (
+        <BulkDeleteBar
+          total={docs.length}
+          selectedCount={bulk.selectedCount}
+          allSelected={bulk.allSelected}
+          deleting={bulk.deleting}
+          onToggleAll={bulk.toggleAll}
+          onDelete={removeSelectedDocs}
+        />
+      )}
+
       {docs.map((d) => (
-        <div key={d.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div key={d.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, ...(bulk.selectedIds.has(d.id) ? { outline: '2px solid var(--color-primary)' } : {}) }}>
+          {isAdmin && (
+            <input
+              type="checkbox"
+              checked={bulk.selectedIds.has(d.id)}
+              onChange={() => bulk.toggleOne(d.id)}
+              aria-label={`Select document ${d.title}`}
+              title="Select document"
+              disabled={bulk.deleting}
+              style={{ flexShrink: 0 }}
+            />
+          )}
           <a href={d.fileUrl || d.documentUrl} target="_blank" rel="noreferrer"
              style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, textDecoration: 'none' }}>
             <FileText size={22} color="var(--color-primary)" />

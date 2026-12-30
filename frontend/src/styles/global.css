@@ -1085,15 +1085,18 @@ a { color: var(--color-primary); }
   .quick-item { min-height: 78px; padding: 8px 4px; font-size: 10px; }
   .quick-icon { width: 36px; height: 36px; }
   .login-page { display: block; min-height: 100svh; background: #f3f1eb; }
-  .login-visual { min-height: 220px; height: 220px; padding: 18px 20px; }
+  .login-visual { min-height: 0; height: auto; padding: 18px 20px 24px; }
   .login-brand img { width: 40px; height: 40px; }
   .login-orbit-one { width: 260px; height: 260px; }
   .login-orbit-two { display: none; }
-  .login-hero-copy { margin-top: 36px; }
-  .login-eyebrow { font-size: 8px; }
-  .login-hero-copy h1 { font-size: 44px; line-height: .86; margin: 14px 0 0; }
-  .login-hero-text, .login-visual-footer { display: none; }
-  .login-panel { min-height: calc(100svh - 220px); align-items: start; padding: 28px 20px 36px; }
+  .login-hero-copy { margin-top: 22px; }
+  .login-eyebrow { font-size: 9px; letter-spacing: .14em; color: #d8b160; font-weight: 700; margin: 0 0 8px; }
+  .login-hero-copy h1 { font-size: clamp(30px, 9.5vw, 40px); line-height: 1.04; margin: 6px 0 10px; max-width: 100%; }
+  .login-hero-copy h1 em { -webkit-text-stroke: 1px #d8b160; font-style: normal; letter-spacing: .02em; }
+  .login-hero-copy h1 span { width: auto; animation: none; clip-path: none; white-space: normal; }
+  .login-hero-text { display: block; color: rgba(255,255,255,.82); font-size: 12.5px; line-height: 1.5; margin: 0; max-width: 100%; }
+  .login-visual-footer { display: none; }
+  .login-panel { min-height: calc(100svh - 320px); align-items: start; padding: 24px 20px 36px; }
   .login-card { max-width: 520px; }
   .login-card-heading h2 { font-size: 32px; margin-bottom: 18px; }
   .login-tabs { margin-bottom: 18px; }

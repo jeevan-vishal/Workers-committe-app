@@ -199,6 +199,19 @@ public class LoanApplicationServiceImpl implements LoanApplicationService {
     }
 
     @Override
+    @Transactional
+    public void deleteApplication(Long loanId, String employeeId) {
+        Member member = resolveMember(employeeId);
+        if (member.getRole() != Role.ADMIN) {
+            throw new RuntimeException("Only admins can delete loan records");
+        }
+        LoanApplication loan = loanRepository.findById(loanId)
+                .orElseThrow(() -> new RuntimeException("Loan application not found"));
+        notificationRepository.deleteByLoanId(loanId);
+        loanRepository.delete(loan);
+    }
+
+    @Override
     public List<LoanNotificationResponseDto> getMyNotifications(String employeeId) {
         Member member = resolveMember(employeeId);
         return notificationRepository.findByMemberIdOrderByCreatedAtDesc(member.getId()).stream()

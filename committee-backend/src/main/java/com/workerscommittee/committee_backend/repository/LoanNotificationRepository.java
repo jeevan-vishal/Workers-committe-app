@@ -11,4 +11,5 @@ public interface LoanNotificationRepository extends JpaRepository<LoanNotificati
     List<LoanNotification> findByMemberIdOrderByCreatedAtDesc(Long memberId);
     List<LoanNotification> findByMemberIdAndIsReadFalseOrderByCreatedAtDesc(Long memberId);
     long countByMemberIdAndIsReadFalse(Long memberId);
+    long deleteByLoanId(Long loanId);
 }

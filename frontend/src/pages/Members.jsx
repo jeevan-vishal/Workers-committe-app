@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Search, Shield, ShieldOff, Trash2, UserPlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
+import BulkDeleteBar, { useBulkDelete } from '../components/BulkDeleteBar'
 
 export default function Members() {
   const { t } = useTranslation()
@@ -18,9 +19,12 @@ export default function Members() {
     password: '', department: '', role: 'MEMBER', dateOfBirth: '',
   })
 
+  const removableMembers = isAdmin ? members.filter((m) => m.employeeId !== member?.employeeId) : []
+  const bulk = useBulkDelete(removableMembers)
+
   const loadMembers = (q = search) => {
     const query = q ? `?search=${encodeURIComponent(q)}` : ''
-    api.getMembers(query)
+    return api.getMembers(query)
       .then((list) => {
         setMembers(Array.isArray(list) ? list : [])
       })
@@ -41,10 +45,23 @@ export default function Members() {
     if (!window.confirm(`Remove ${m.fullName} (${m.employeeId})? They will no longer be able to log in.`)) return
     try {
       await api.removeMember(m.id)
+      bulk.drop(m.id)
       setMsg(`${m.fullName} removed`)
       loadMembers()
     } catch (err) {
       setMsg(err.message)
+    }
+  }
+
+  async function removeSelectedMembers() {
+    const res = await bulk.removeSelected({
+      itemNoun: 'members',
+      deleteFn: (id) => api.removeMember(id),
+      reload: () => loadMembers(),
+    })
+    if (res) {
+      if (res.failed > 0) setMsg(`Could not remove ${res.failed} of ${res.total} member(s). Please try again.`)
+      else setMsg(`${res.deleted} member(s) removed`)
     }
   }
 
@@ -109,8 +126,29 @@ export default function Members() {
           Refresh
         </button>
       </div>
+      {isAdmin && removableMembers.length > 0 && (
+        <BulkDeleteBar
+          total={removableMembers.length}
+          selectedCount={bulk.selectedCount}
+          allSelected={bulk.allSelected}
+          deleting={bulk.deleting}
+          onToggleAll={bulk.toggleAll}
+          onDelete={removeSelectedMembers}
+        />
+      )}
       {members.map((m) => (
-        <div key={m.id} className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+        <div key={m.id} className="card" style={{ display: 'flex', gap: 12, alignItems: 'center', ...(bulk.selectedIds.has(m.id) ? { outline: '2px solid var(--color-primary)' } : {}) }}>
+          {isAdmin && m.employeeId !== member?.employeeId && (
+            <input
+              type="checkbox"
+              checked={bulk.selectedIds.has(m.id)}
+              onChange={() => bulk.toggleOne(m.id)}
+              aria-label={`Select member ${m.employeeId}`}
+              title="Select member"
+              disabled={bulk.deleting}
+              style={{ flexShrink: 0 }}
+            />
+          )}
           <div style={{
             width: 44, height: 44, borderRadius: '50%', background: 'var(--color-primary)',
             color: 'var(--color-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center',

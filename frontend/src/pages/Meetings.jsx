@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
+import BulkDeleteBar, { useBulkDelete } from '../components/BulkDeleteBar'
 
 export default function Meetings() {
   const { t } = useTranslation()
@@ -13,8 +14,9 @@ export default function Meetings() {
   const [msg, setMsg] = useState('')
   const [isError, setIsError] = useState(false)
 
-  const load = () => api.getMeetings().then(setMeetings)
-  useEffect(() => { load() }, [])
+  const load = () => api.getMeetings().then((list) => setMeetings(Array.isArray(list) ? list : []))
+  const bulk = useBulkDelete(isAdmin ? meetings : [])
+  useEffect(() => { load().catch((err) => { setMsg(err.message); setIsError(true) }) }, [])
 
   async function submit(e) {
     e.preventDefault()
@@ -40,9 +42,25 @@ export default function Meetings() {
     setMsg('')
     try {
       await api.deleteMeeting(m.id)
+      bulk.drop(m.id)
       load()
     } catch (err) {
       setMsg(err.message); setIsError(true)
+    }
+  }
+
+  async function removeSelectedMeetings() {
+    const res = await bulk.removeSelected({
+      itemNoun: 'meetings',
+      deleteFn: (id) => api.deleteMeeting(id),
+      reload: () => load(),
+    })
+    if (res) {
+      if (res.failed > 0) {
+        setMsg(`Deleted ${res.deleted} of ${res.total} meetings. ${res.failed} could not be deleted.`); setIsError(true)
+      } else {
+        setMsg(`${res.deleted} meeting(s) removed`); setIsError(false)
+      }
     }
   }
 
@@ -76,8 +94,30 @@ export default function Meetings() {
         <p style={{ padding: '12px 16px', fontSize: 13, color: 'var(--color-text-muted)' }}>{t('no_meetings')}</p>
       )}
 
+      {isAdmin && meetings.length > 0 && (
+        <BulkDeleteBar
+          total={meetings.length}
+          selectedCount={bulk.selectedCount}
+          allSelected={bulk.allSelected}
+          deleting={bulk.deleting}
+          onToggleAll={bulk.toggleAll}
+          onDelete={removeSelectedMeetings}
+        />
+      )}
+
       {meetings.map((m) => (
-        <div key={m.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+        <div key={m.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, ...(bulk.selectedIds.has(m.id) ? { outline: '2px solid var(--color-primary)' } : {}) }}>
+          {isAdmin && (
+            <input
+              type="checkbox"
+              checked={bulk.selectedIds.has(m.id)}
+              onChange={() => bulk.toggleOne(m.id)}
+              aria-label={`Select meeting ${m.title}`}
+              title="Select meeting"
+              disabled={bulk.deleting}
+              style={{ marginTop: 3, flexShrink: 0 }}
+            />
+          )}
           <div style={{ flex: 1, minWidth: 0 }}>
             <strong style={{ fontSize: 15 }}>{m.title}</strong>
             <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>

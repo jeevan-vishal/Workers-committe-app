@@ -19,6 +19,8 @@ public interface LoanApplicationService {
 
     List<LoanApplicationResponseDto> getAllRecords(String employeeId);
 
+    void deleteApplication(Long loanId, String employeeId);
+
     List<LoanNotificationResponseDto> getMyNotifications(String employeeId);
 
     long getUnreadNotificationCount(String employeeId);
