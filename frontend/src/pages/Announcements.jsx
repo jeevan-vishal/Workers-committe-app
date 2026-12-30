@@ -10,6 +10,8 @@ export default function Announcements() {
   const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(member?.role)
   const [list, setList] = useState([])
   const [showForm, setShowForm] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ title: '', body: '', category: 'general' })
   const [wishes, setWishes] = useState({ birthdays: [], anniversaries: [] })
   const hasCelebrations = wishes.birthdays.length > 0 || wishes.anniversaries.length > 0
@@ -26,10 +28,17 @@ export default function Announcements() {
 
   async function submit(e) {
     e.preventDefault()
-    await api.publishAnnouncement({ title: form.title, content: form.body, category: form.category })
-    setForm({ title: '', body: '', category: 'general' })
-    setShowForm(false)
-    load()
+    setMsg(''); setSaving(true)
+    try {
+      await api.publishAnnouncement({ title: form.title, content: form.body, category: form.category })
+      setForm({ title: '', body: '', category: 'general' })
+      setShowForm(false)
+      load()
+    } catch (err) {
+      setMsg(err.message || 'Could not publish announcement')
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function removeAnnouncement(a) {
@@ -49,6 +58,7 @@ export default function Announcements() {
           <button className="btn btn-accent btn-block" onClick={() => setShowForm(!showForm)}>
             {showForm ? 'Cancel' : '+ Publish Announcement'}
           </button>
+          {msg && <p style={{ color: 'var(--color-danger)', fontSize: 13, marginTop: 8 }}>{msg}</p>}
           {showForm && (
             <form onSubmit={submit} style={{ marginTop: 12 }}>
               <input className="input" placeholder="Title" required
@@ -62,7 +72,7 @@ export default function Announcements() {
                 <option value="event">Event</option>
                 <option value="circular">Circular</option>
               </select>
-              <button className="btn btn-primary btn-block">Publish & Notify</button>
+              <button className="btn btn-primary btn-block" disabled={saving}>{saving ? 'Publishing...' : 'Publish & Notify'}</button>
             </form>
           )}
         </div>

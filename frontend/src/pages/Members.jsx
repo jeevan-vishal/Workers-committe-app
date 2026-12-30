@@ -20,7 +20,12 @@ export default function Members() {
 
   const loadMembers = (q = search) => {
     const query = q ? `?search=${encodeURIComponent(q)}` : ''
-    api.getMembers(query).then(setMembers)
+    api.getMembers(query)
+      .then((list) => {
+        setMembers(Array.isArray(list) ? list : [])
+        setMsg('')
+      })
+      .catch((err) => setMsg(err.message || 'Could not load members'))
   }
 
   useEffect(() => {
@@ -72,7 +77,7 @@ export default function Members() {
           </button>
         </div>
       )}
-      {msg && <p style={{ color: 'var(--color-danger)', fontSize: 13, padding: '0 16px' }}>{msg}</p>}
+      {msg && <p style={{ color: msg.includes('added') || msg.includes('removed') ? 'var(--color-primary)' : 'var(--color-danger)', fontSize: 13, padding: '0 16px' }}>{msg}</p>}
       {showForm && (
         <form className="card" onSubmit={addMember}>
           <input className="input" placeholder={t('full_name')} required
@@ -99,8 +104,11 @@ export default function Members() {
       )}
       <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <Search size={16} color="var(--color-text-muted)" />
-        <input className="input" style={{ margin: 0, border: 'none' }} placeholder="Search by name..."
+        <input className="input" style={{ margin: 0, border: 'none' }} placeholder="Search by name or employee ID..."
                value={search} onChange={(e) => setSearch(e.target.value)} />
+        <button type="button" className="btn btn-outline" style={{ fontSize: 12, padding: '6px 10px' }} onClick={() => loadMembers()}>
+          Refresh
+        </button>
       </div>
       {members.map((m) => (
         <div key={m.id} className="card" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -114,6 +122,7 @@ export default function Members() {
           </div>
           <div style={{ flex: 1 }}>
             <strong style={{ fontSize: 14 }}>{m.fullName}</strong>
+            <span className="badge badge-in_progress" style={{ marginLeft: 6 }}>ID: {m.employeeId}</span>
             {m.committeeRole && <span className="badge badge-in_progress" style={{ marginLeft: 6 }}>Committee</span>}
             {m.role === 'SUPER_ADMIN' && <span className="badge badge-rejected" style={{ marginLeft: 6 }}>Super Admin</span>}
             {m.role === 'ADMIN' && <span className="badge badge-in_progress" style={{ marginLeft: 6 }}>Admin</span>}
@@ -121,7 +130,7 @@ export default function Members() {
               {m.department || ''} {m.employeeId ? `· ${m.employeeId}` : ''}
             </p>
           </div>
-          {isAdmin && m.id !== member.id && (
+          {isAdmin && m.employeeId !== member.employeeId && (
             <div style={{ display: 'flex', gap: 6 }}>
               <button className="btn btn-outline" style={{ fontSize: 12, padding: '6px 10px' }}
                       onClick={() => toggleRole(m)}>

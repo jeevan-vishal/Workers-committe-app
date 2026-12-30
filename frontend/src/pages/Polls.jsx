@@ -7,7 +7,6 @@ import { api } from '../services/api'
 export default function Polls() {
   const { t } = useTranslation()
   const { member } = useAuth()
-  const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(member?.role)
   const [list, setList] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ title: '', content: '' })
@@ -111,23 +110,21 @@ export default function Polls() {
 
   return (
     <div className="app-shell">
-      {isAdmin && (
-        <div className="card">
-          <button className="btn btn-accent btn-block" onClick={() => setShowForm(!showForm)}>
-            <MessageSquarePlus size={16} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-            {showForm ? t('cancel') : t('start_discussion')}
-          </button>
-          {showForm && (
-            <form onSubmit={submitDiscussion} style={{ marginTop: 12 }}>
-              <input className="input" placeholder={t('discussion_title')} required
-                     value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-              <textarea className="input" placeholder={t('discussion_message')} rows={4} required
-                        value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
-              <button className="btn btn-primary btn-block">{t('publish')}</button>
-            </form>
-          )}
-        </div>
-      )}
+      <div className="card">
+        <button className="btn btn-accent btn-block" onClick={() => setShowForm(!showForm)}>
+          <MessageSquarePlus size={16} style={{ verticalAlign: '-2px', marginRight: 6 }} />
+          {showForm ? t('cancel') : t('start_discussion')}
+        </button>
+        {showForm && (
+          <form onSubmit={submitDiscussion} style={{ marginTop: 12 }}>
+            <input className="input" placeholder={t('discussion_title')} required
+                   value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <textarea className="input" placeholder={t('discussion_message')} rows={4} required
+                      value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
+            <button className="btn btn-primary btn-block">{t('publish')}</button>
+          </form>
+        )}
+      </div>
 
       {list.length === 0 && <p className="empty" style={{ textAlign: 'center', padding: 24 }}>{t('no_discussions')}</p>}
 

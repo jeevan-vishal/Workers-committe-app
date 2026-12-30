@@ -15,7 +15,15 @@ function decodeToken(token) {
 
 function readSession() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY))
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY))
+    if (!raw?.access_token) return null
+    const payload = decodeToken(raw.access_token)
+    const expMs = payload?.exp ? payload.exp * 1000 : raw.expires_at
+    if (expMs && expMs <= Date.now()) {
+      localStorage.removeItem(STORAGE_KEY)
+      return null
+    }
+    return raw
   } catch {
     return null
   }
@@ -65,11 +73,24 @@ const authStub = {
 async function fetchProfile() {
   const session = readSession()
   const token = session?.access_token
-  const res = await fetch(`${API_BASE}/api/members/profile`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  })
-  if (!res.ok) return { data: null, error: new Error('Could not load profile') }
-  return { data: await res.json(), error: null }
+  if (!token) return { data: null, invalidAuth: true, error: new Error('Not logged in') }
+
+  const delays = [0, 3000, 5000]
+  for (let attempt = 0; attempt < delays.length; attempt++) {
+    if (delays[attempt] > 0) await new Promise((r) => setTimeout(r, delays[attempt]))
+    try {
+      const res = await fetch(`${API_BASE}/api/members/profile`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (res.status === 401 || res.status === 403) {
+        return { data: null, invalidAuth: true, error: new Error('Session expired') }
+      }
+      if (res.ok) return { data: await res.json(), error: null }
+    } catch {
+      // Retry below for network / cold-start errors
+    }
+  }
+  return { data: null, invalidAuth: false, error: new Error('Could not load profile') }
 }
 
 export const supabase = {

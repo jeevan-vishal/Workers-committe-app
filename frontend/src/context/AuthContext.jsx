@@ -24,10 +24,25 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light')
 
+  const applyProfileForSession = async (activeSession) => {
+    if (!activeSession) {
+      setMember(null)
+      return
+    }
+    const { data, invalidAuth } = await supabase.from('members').select('*').eq('id', activeSession.user.id).single()
+    if (data) {
+      setMember(normalizeMember(data))
+    } else if (invalidAuth) {
+      await supabase.auth.signOut()
+      setSession(null)
+      setMember(null)
+    } else {
+      setMember((prev) => prev || { employeeId: activeSession.user.id, role: activeSession.user.role })
+    }
+  }
+
   const refreshMember = async () => {
-    if (!session) return
-    const { data } = await supabase.from('members').select('*').eq('id', session.user.id).single()
-    setMember(normalizeMember(data))
+    await applyProfileForSession(session)
   }
 
   useEffect(() => {
@@ -47,12 +62,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    async function loadProfile() {
-      if (!session) { setMember(null); return }
-      const { data } = await supabase.from('members').select('*').eq('id', session.user.id).single()
-      setMember(normalizeMember(data))
-    }
-    loadProfile()
+    applyProfileForSession(session)
   }, [session])
 
   const signOut = async () => {

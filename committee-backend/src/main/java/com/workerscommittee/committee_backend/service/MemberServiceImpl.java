@@ -38,7 +38,8 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public MemberResponseDto registerMember(MemberRequestDto requestDto, boolean allowAdminRole) {
-        if (memberRepository.existsByEmployeeId(requestDto.getEmployeeId())) {
+        String employeeId = requestDto.getEmployeeId() == null ? "" : requestDto.getEmployeeId().trim();
+        if (employeeId.isEmpty() || memberRepository.existsByEmployeeIdIgnoreCase(employeeId)) {
             throw new RuntimeException("Employee ID already exists!");
         }
         String email = requestDto.getEmail() == null ? null : requestDto.getEmail().trim();
@@ -56,7 +57,7 @@ public class MemberServiceImpl implements MemberService {
         }
 
         Member member = Member.builder()
-                .employeeId(requestDto.getEmployeeId())
+                .employeeId(employeeId)
                 .fullName(requestDto.getFullName())
                 .department(requestDto.getDepartment())
                 .phoneNumber(requestDto.getPhoneNumber())
@@ -85,7 +86,7 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public MemberResponseDto getMemberByEmployeeId(String employeeId) {
-        Member member = memberRepository.findByEmployeeId(employeeId)
+        Member member = memberRepository.findByEmployeeIdIgnoreCase(employeeId)
                 .orElseThrow(() -> new RuntimeException("Member not found!"));
         return mapToResponseDto(member);
     }
@@ -165,7 +166,8 @@ public class MemberServiceImpl implements MemberService {
     @Override
     public JwtResponseDto authenticateMember(LoginRequestDto loginRequest) {
         // 1. Find the member by Employee ID
-        Member member = memberRepository.findByEmployeeId(loginRequest.getEmployeeId())
+        Member member = memberRepository.findByEmployeeIdIgnoreCase(
+                loginRequest.getEmployeeId() == null ? "" : loginRequest.getEmployeeId().trim())
                 .orElseThrow(() -> new RuntimeException("Invalid Employee ID or Password"));
 
         // 1b. Reject deactivated accounts
@@ -202,14 +204,14 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public ProfileResponseDto getMyProfile(String employeeId) {
-        Member member = memberRepository.findByEmployeeId(employeeId)
+        Member member = memberRepository.findByEmployeeIdIgnoreCase(employeeId)
                 .orElseThrow(() -> new RuntimeException("Member not found"));
         return mapToProfileDto(member);
     }
 
     @Override
     public ProfileResponseDto updateProfile(String employeeId, ProfileUpdateRequestDto requestDto) {
-        Member member = memberRepository.findByEmployeeId(employeeId)
+        Member member = memberRepository.findByEmployeeIdIgnoreCase(employeeId)
                 .orElseThrow(() -> new RuntimeException("Member not found"));
 
         // Update only the fields that the user is allowed to change
@@ -273,7 +275,7 @@ public class MemberServiceImpl implements MemberService {
 
             String photoUrl = "/uploads/" + filename;
 
-            Member member = memberRepository.findByEmployeeId(employeeId)
+            Member member = memberRepository.findByEmployeeIdIgnoreCase(employeeId)
                     .orElseThrow(() -> new RuntimeException("Member not found"));
             member.setProfilePhotoUrl(photoUrl);
             memberRepository.save(member);
