@@ -1,13 +1,24 @@
+import { supabase } from './supabase'
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
 async function authHeader() {
+  let token = null
   try {
-    const { data } = await import('./supabase').then(m => m.supabase.auth.getSession())
-    const token = data.session?.access_token
-    return token ? { Authorization: `Bearer ${token}` } : {}
+    const { data } = await supabase.auth.getSession()
+    token = data?.session?.access_token || null
   } catch {
-    return {}
+    token = null
   }
+  if (!token) {
+    try {
+      const raw = JSON.parse(localStorage.getItem('workers_committee_session'))
+      token = raw?.access_token || null
+    } catch {
+      token = null
+    }
+  }
+  return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -30,8 +41,20 @@ async function request(path, { method = 'GET', body, isForm = false } = {}) {
       })
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: res.statusText }))
-        const e = new Error(err.detail || err.message || 'Request failed')
+        const err = await res.json().catch(() => ({}))
+        let message = err.detail || err.message || ''
+        if (!message || message === 'Forbidden' || message === 'Unauthorized') {
+          if (res.status === 401 || res.status === 403) {
+            message = headers.Authorization
+              ? 'Access denied (no permission for this action). If you are an admin, please log out and log in again.'
+              : 'Session expired or not logged in. Please log in again.'
+          } else if (res.status >= 500) {
+            message = 'Server error, please try again in a moment.'
+          } else {
+            message = res.statusText || `Request failed (HTTP ${res.status})`
+          }
+        }
+        const e = new Error(message)
         e.status = res.status
         if ([502, 503, 504].includes(res.status) && attempt < delays.length - 1) {
           lastError = e
