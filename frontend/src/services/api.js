@@ -10,28 +10,57 @@ async function authHeader() {
   }
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
 async function request(path, { method = 'GET', body, isForm = false } = {}) {
   const headers = await authHeader()
   if (!isForm) headers['Content-Type'] = 'application/json'
   const url = API_BASE + (path.startsWith('/api') ? path : `/api${path}`)
 
-  const res = await fetch(url, {
-    method,
-    headers,
-    body: isForm ? body : body ? JSON.stringify(body) : undefined,
-  })
+  const delays = [0, 4000, 7000]
+  let lastError = null
 
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }))
-    throw new Error(err.detail || err.message || 'Request failed')
+  for (let attempt = 0; attempt < delays.length; attempt++) {
+    if (delays[attempt] > 0) await sleep(delays[attempt])
+    try {
+      const res = await fetch(url, {
+        method,
+        headers,
+        body: isForm ? body : body ? JSON.stringify(body) : undefined,
+      })
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: res.statusText }))
+        const e = new Error(err.detail || err.message || 'Request failed')
+        e.status = res.status
+        if ([502, 503, 504].includes(res.status) && attempt < delays.length - 1) {
+          lastError = e
+          continue
+        }
+        if ([502, 503, 504].includes(res.status)) e.serverWaking = true
+        throw e
+      }
+
+      const contentType = res.headers.get('content-type') || ''
+      if (contentType.includes('application/json')) return await res.json()
+      return await res.blob()
+    } catch (err) {
+      if (err instanceof TypeError) {
+        err.serverWaking = true
+        lastError = err
+        if (attempt < delays.length - 1) continue
+      }
+      throw err
+    }
   }
 
-  const contentType = res.headers.get('content-type') || ''
-  if (contentType.includes('application/json')) return res.json()
-  return res.blob()
+  if (lastError) throw lastError
+  throw new Error('Request failed')
 }
 
 export const api = {
+  warmUp: () =>
+    fetch(`${API_BASE}/api/health`, { cache: 'no-store' }).catch(() => {}),
   loginEmployeeId: (employeeId, password) =>
     request('/members/login', { method: 'POST', body: { employeeId, password } }),
   requestOtp: (phone) => request('/auth/login/otp/request', { method: 'POST', body: { phone } }),

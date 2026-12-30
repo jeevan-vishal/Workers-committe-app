@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, Building2, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react'
 import { api } from '../services/api'
@@ -7,8 +7,18 @@ import logo from '../assets/logo.jpg'
 
 const DEPARTMENTS = ['Maintenance', 'PMT', 'Production & Assembly', 'Quality', 'Tool & Die']
 
+function friendlyAuthError(err) {
+  if (err?.serverWaking) {
+    return 'Server is waking up (free hosting sleeps when idle). Please try again in a few seconds.'
+  }
+  return err?.message || 'Request failed'
+}
+
 export default function Login() {
   const { t } = useTranslation()
+  useEffect(() => {
+    api.warmUp()
+  }, [])
   const [mode, setMode] = useState('employee') // 'employee' | 'register'
   const [employeeId, setEmployeeId] = useState('')
   const [password, setPassword] = useState('')
@@ -43,7 +53,7 @@ export default function Login() {
         refresh_token: result.token,
       })
     } catch (err) {
-      setError(err.message || 'Request failed')
+      setError(friendlyAuthError(err))
     } finally {
       setLoading(false)
     }
@@ -72,7 +82,7 @@ export default function Login() {
       setRegPhone('')
       setRegDob('')
     } catch (err) {
-      setError(err.message || 'Request failed')
+      setError(friendlyAuthError(err))
     } finally {
       setLoading(false)
     }
