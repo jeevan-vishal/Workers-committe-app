@@ -23,7 +23,6 @@ export default function Members() {
     api.getMembers(query)
       .then((list) => {
         setMembers(Array.isArray(list) ? list : [])
-        setMsg('')
       })
       .catch((err) => setMsg(err.message || 'Could not load members'))
   }
