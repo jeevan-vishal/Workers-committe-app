@@ -6,6 +6,8 @@ import com.workerscommittee.committee_backend.repository.BirthdayEmailLogReposit
 import com.workerscommittee.committee_backend.repository.MemberRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -35,6 +37,23 @@ public class BirthdayEmailScheduler {
     @Scheduled(cron = "0 0 9 * * *", zone = "Asia/Kolkata")
     public void sendBirthdayEmails() {
         sendBirthdayEmailsNow();
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void catchUpBirthdayEmailsOnStartup() {
+        Thread thread = new Thread(() -> {
+            try {
+                Thread.sleep(15000);
+                sendBirthdayEmailsNow();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (RuntimeException e) {
+                log.warn("Startup birthday email catch-up failed", e);
+            }
+        });
+        thread.setName("birthday-email-startup-catchup");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     public synchronized Map<String, Integer> sendBirthdayEmailsNow() {
