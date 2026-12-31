@@ -101,8 +101,8 @@ export default function Settings() {
       <div className="card">
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           <div style={{
-            width: 60, height: 60, borderRadius: '50%', background: 'var(--color-primary)',
-            color: 'var(--color-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            width: 60, height: 60, borderRadius: '50%', background: 'var(--color-avatar-bg)',
+            color: 'var(--color-avatar-fg)', display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontWeight: 700, fontSize: 22, overflow: 'hidden', flexShrink: 0,
           }}>
             {photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

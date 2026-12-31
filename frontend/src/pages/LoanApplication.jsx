@@ -192,16 +192,10 @@ export default function LoanApplication() {
   return (
     <div className="app-shell">
 
-      <div className="card" style={{ textAlign: 'center', background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-light))', border: 'none' }}>
-        <div style={{ color: 'var(--color-accent)', fontWeight: 800, fontSize: 13, letterSpacing: '0.04em' }}>
-          {t('loan_header_company')}
-        </div>
-        <div style={{ color: '#fff', fontWeight: 700, fontSize: 15, marginTop: 4 }}>
-          {t('loan_header_committee')}
-        </div>
-        <div style={{ color: 'rgba(255,255,255,0.8)', fontWeight: 600, fontSize: 12, marginTop: 2 }}>
-          {t('loan_form_title')}
-        </div>
+      <div className="card loan-banner" style={{ textAlign: 'center', border: 'none' }}>
+        <div className="loan-banner-sub">{t('loan_header_company')}</div>
+        <div className="loan-banner-title">{t('loan_header_committee')}</div>
+        <div className="loan-banner-caption">{t('loan_form_title')}</div>
       </div>
 
       {msg && <p style={{ color: isError ? 'var(--color-danger)' : 'var(--color-primary)', fontSize: 13, padding: '0 16px', textAlign: 'center' }}>{msg}</p>}

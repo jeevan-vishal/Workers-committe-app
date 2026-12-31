@@ -151,8 +151,8 @@ export default function Members() {
             />
           )}
           <div style={{
-            width: 44, height: 44, borderRadius: '50%', background: 'var(--color-primary)',
-            color: 'var(--color-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            width: 44, height: 44, borderRadius: '50%', background: 'var(--color-avatar-bg)',
+            color: 'var(--color-avatar-fg)', display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontWeight: 700, overflow: 'hidden',
           }}>
             {m.profilePhotoUrl ? <img src={m.profilePhotoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -165,7 +165,7 @@ export default function Members() {
             {m.role === 'SUPER_ADMIN' && <span className="badge badge-rejected" style={{ marginLeft: 6 }}>Super Admin</span>}
             {m.role === 'ADMIN' && <span className="badge badge-in_progress" style={{ marginLeft: 6 }}>Admin</span>}
             <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '2px 0 0' }}>
-              {m.department || ''} {m.employeeId ? `· ${m.employeeId}` : ''}
+              {m.department || ''}
             </p>
           </div>
           {isAdmin && m.employeeId !== member.employeeId && (

@@ -3,6 +3,11 @@
    Palette: deep teal (trust, institutional) + warm amber (people, warmth)
    =========================================================== */
 :root {
+  color-scheme: light;
+  --color-on-primary: #FFFFFF;
+  --color-on-accent: #17414F;
+  --color-avatar-bg: #17414F;
+  --color-avatar-fg: #D6A233;
   --color-bg: #F6F5F1;
   --color-surface: #FFFFFF;
   --color-primary: #17414F;      /* deep teal — headers, nav */
@@ -24,6 +29,11 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
+  --color-on-primary: #10232B;
+  --color-on-accent: #10232B;
+  --color-avatar-bg: #1B4A59;
+  --color-avatar-fg: #E8C77A;
   --color-bg: #0F1B20;
   --color-surface: #16262C;
   --color-primary: #E8C77A;
@@ -119,8 +129,8 @@ h1, h2, h3, .display {
   transition: opacity 0.15s ease;
 }
 .btn:active { opacity: 0.85; }
-.btn-primary { background: var(--color-primary); color: #fff; }
-.btn-accent { background: var(--color-accent); color: var(--color-primary); }
+.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
+.btn-accent { background: var(--color-accent); color: var(--color-on-accent); }
 .btn-outline { background: transparent; border: 1px solid var(--color-border); color: var(--color-text); }
 .btn-block { width: 100%; }
 .btn-sm { padding: 6px 10px; font-size: 12px; }
@@ -136,6 +146,41 @@ h1, h2, h3, .display {
   margin-bottom: 12px;
 }
 .input:focus { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.input[type="file"] { padding: 8px 10px; }
+.input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.loan-banner { background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light)); }
+.loan-banner-sub { color: var(--color-accent); font-weight: 800; font-size: 13px; letter-spacing: 0.04em; }
+.loan-banner-title { color: #fff; font-weight: 700; font-size: 15px; margin-top: 4px; }
+.loan-banner-caption { color: rgba(255,255,255,0.8); font-weight: 600; font-size: 12px; margin-top: 2px; }
+
+[data-theme="dark"] .topbar .subtitle { color: rgba(16,35,43,0.85); }
+[data-theme="dark"] .topbar h1 { color: var(--color-on-primary); }
+[data-theme="dark"] .tile-icon { background: linear-gradient(135deg, #1B4A59, #245E6E); color: #E8C77A; }
+[data-theme="dark"] .hier-photo { background: #1B4A59; color: #E8C77A; }
+[data-theme="dark"] .loan-banner { background: linear-gradient(135deg, #17414F, #215867); }
+[data-theme="dark"] .loan-banner-sub { color: #E8C77A; }
+[data-theme="dark"] .loan-banner-title { color: #FFFFFF; }
+[data-theme="dark"] .loan-banner-caption { color: rgba(255,255,255,0.85); }
+[data-theme="dark"] .disc-bubble.mine { background: #1B4A59; border-color: #2C6475; }
+[data-theme="dark"] .disc-bubble.mine b { color: #E8C77A; }
+[data-theme="dark"] .disc-bubble.mine p { color: #EDEFEF; }
+[data-theme="dark"] .disc-bubble.mine small { color: #B8C9CE; opacity: 1; }
+[data-theme="dark"] .disc-bubble.mine .btn-outline { border-color: #E8C77A; color: #E8C77A; }
+[data-theme="dark"] .disc-bubble.mine .btn-primary { background: #E8C77A; color: #10232B; }
+[data-theme="dark"] .disc-bubble.mine .input { background: #10232B; border-color: #2C6475; color: #EDEFEF; }
+[data-theme="dark"] .disc-bubble.mine .input::placeholder { color: #9BAAB0; }
+[data-theme="dark"] input::placeholder, [data-theme="dark"] textarea::placeholder { color: #8FA2A8; opacity: 1; }
 
 .badge {
   display: inline-block;
