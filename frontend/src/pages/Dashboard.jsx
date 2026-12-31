@@ -7,7 +7,22 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
-import dora from '../assets/dora.jpg'
+function AvatarBadge({ src, name, alt = '' }) {
+  const initial = (name || '').trim().charAt(0).toUpperCase() || '?'
+  return (
+    <span className="hier-photo" style={{ position: 'relative', overflow: 'hidden' }}>
+      <span>{initial}</span>
+      {src && (
+        <img
+          src={src}
+          alt={alt}
+          onError={(e) => { e.currentTarget.style.display = 'none' }}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+        />
+      )}
+    </span>
+  )
+}
 
 const QUICK = [
   { key: 'announcements', icon: Megaphone, to: '/announcements' },
@@ -205,8 +220,7 @@ export default function Dashboard() {
               {officers.map((o) => (
                 <div key={o.key}>
                   <div className="hier-row">
-                    <img className="hier-photo" src={o.member?.profilePhotoUrl || dora} alt={o.label}
-                         onError={(e) => { e.currentTarget.src = dora }} />
+                    <AvatarBadge src={o.member?.profilePhotoUrl} name={o.member?.fullName || o.label} alt={o.label} />
                     <div className="hier-info">
                       <b>{o.member?.fullName || o.label}</b>
                       <small>{o.member?.designation || o.member?.department || o.label}</small>
@@ -219,8 +233,7 @@ export default function Dashboard() {
               {loggedIn && (
                 <div>
                   <div className="hier-row">
-                    <img className="hier-photo" src={loggedIn.profilePhotoUrl || dora} alt={loggedIn.fullName}
-                         onError={(e) => { e.currentTarget.src = dora }} />
+                    <AvatarBadge src={loggedIn.profilePhotoUrl} name={loggedIn.fullName} alt={loggedIn.fullName} />
                     <div className="hier-info">
                       <b>{loggedIn.fullName}</b>
                       <small>{loggedIn.designation || loggedIn.department || ''}</small>
@@ -275,8 +288,7 @@ export default function Dashboard() {
               officers.map((o) => (
                 <div key={o.key} className="hier-row" style={{ marginBottom: 8, cursor: 'pointer' }}
                      onClick={() => openEdit(o)}>
-                  <img className="hier-photo" src={o.member?.profilePhotoUrl || dora} alt=""
-                       onError={(e) => { e.currentTarget.src = dora }} />
+                  <AvatarBadge src={o.member?.profilePhotoUrl} name={o.member?.fullName || o.label} />
                   <div className="hier-info">
                     <b>{o.member?.fullName || t('no_member')}</b>
                     <small>{o.label}</small>

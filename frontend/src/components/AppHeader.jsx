@@ -7,7 +7,21 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
 import logo from '../assets/logo.jpg'
-import dora from '../assets/dora.jpg'
+function AvatarCircle({ src, name }) {
+  const initial = (name || '').trim().charAt(0).toUpperCase() || '?'
+  return (
+    <span className="avatar-circle">
+      <span>{initial}</span>
+      {src && (
+        <img
+          src={src}
+          alt=""
+          onError={(e) => { e.currentTarget.style.display = 'none' }}
+        />
+      )}
+    </span>
+  )
+}
 
 const NAV = [
   { to: '/', key: 'home', icon: null },
@@ -120,21 +134,13 @@ export default function AppHeader() {
 
         <div className="top-actions" ref={menuRef}>
           <button className="avatar-btn" onClick={() => setMenuOpen((o) => !o)}>
-            <img
-              src={member?.profilePhotoUrl || dora}
-              alt="Profile"
-              onError={(e) => { e.currentTarget.src = dora }}
-            />
+            <AvatarCircle src={member?.profilePhotoUrl} name={member?.fullName || member?.employeeId} />
             <ChevronDown size={15} />
           </button>
           {menuOpen && (
             <div className="profile-menu">
               <div className="pm-user">
-                <img
-                  src={member?.profilePhotoUrl || dora}
-                  alt="Profile"
-                  onError={(e) => { e.currentTarget.src = dora }}
-                />
+                <AvatarCircle src={member?.profilePhotoUrl} name={member?.fullName || member?.employeeId} />
                 <div style={{ minWidth: 0 }}>
                   <b>{member?.fullName || ''}</b>
                   <small>{member?.committeeRole || member?.role || ''}</small>
