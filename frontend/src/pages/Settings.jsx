@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Camera, Check, Pencil, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
+import PhotoAdjuster from '../components/PhotoAdjuster'
 
 const DEPARTMENTS = ['Management', 'IT', 'Production', 'HR', 'Finance', 'Maintenance', 'Quality', 'Other']
 
@@ -11,6 +12,7 @@ export default function Settings() {
   const { member, signOut, theme, setTheme, refreshMember } = useAuth()
   const fileRef = useRef(null)
   const [photo, setPhoto] = useState(member?.profilePhotoUrl || '')
+  const [pendingFile, setPendingFile] = useState(null)
   const [uploading, setUploading] = useState(false)
   const [msg, setMsg] = useState('')
   const [isError, setIsError] = useState(false)
@@ -29,22 +31,45 @@ export default function Settings() {
     api.getMyProfile().then(setProfile).catch(() => {})
   }, [])
 
-  async function onPick(e) {
+  function onPick(e) {
     const file = e.target.files?.[0]
     if (!file) return
+    setMsg(''); setIsError(false)
+    setPendingFile(file)
+    e.target.value = ''
+  }
+
+  async function saveAdjustedPhoto(blob) {
     setUploading(true); setMsg('')
     try {
       const fd = new FormData()
-      fd.append('file', file)
+      fd.append('file', new File([blob], 'profile-photo.jpg', { type: 'image/jpeg' }))
       const result = await api.uploadPhoto(fd)
-      setPhoto(result.photo_url)
+      const url = result.photo_url || ''
+      setPhoto(url)
+      setProfile((prev) => (prev ? { ...prev, profilePhotoUrl: url } : prev))
       await refreshMember()
+      setPendingFile(null)
       setMsg(t('photo_updated')); setIsError(false)
     } catch (err) {
       setMsg(err.message); setIsError(true)
     } finally {
       setUploading(false)
-      e.target.value = ''
+    }
+  }
+
+  async function removePhoto() {
+    setUploading(true); setMsg('')
+    try {
+      await api.updateMyProfile({ profilePhotoUrl: '' })
+      setPhoto('')
+      setProfile((prev) => (prev ? { ...prev, profilePhotoUrl: '' } : prev))
+      await refreshMember()
+      setMsg('Photo removed'); setIsError(false)
+    } catch (err) {
+      setMsg(err.message); setIsError(true)
+    } finally {
+      setUploading(false)
     }
   }
 
@@ -159,15 +184,29 @@ export default function Settings() {
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0, alignItems: 'stretch' }}>
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPick} />
             <button className="btn btn-outline" style={{ fontSize: 12, padding: '6px 10px' }}
                     disabled={uploading} onClick={() => fileRef.current?.click()}>
-              <Camera size={14} /> {uploading ? '...' : t('change_photo')}
+              <Camera size={14} /> {uploading ? '...' : 'Change / Adjust Photo'}
             </button>
+            {photo && (
+              <button className="btn btn-outline" style={{ fontSize: 11, padding: '4px 8px', color: 'var(--color-danger)' }}
+                      disabled={uploading} onClick={removePhoto}>
+                Remove photo
+              </button>
+            )}
           </div>
         </div>
       </div>
+      {pendingFile && (
+        <PhotoAdjuster
+          file={pendingFile}
+          saving={uploading}
+          onCancel={() => setPendingFile(null)}
+          onSave={saveAdjustedPhoto}
+        />
+      )}
       {msg && <p style={{ color: isError ? 'var(--color-danger)' : 'var(--color-primary)', fontSize: 13, padding: '0 16px' }}>{msg}</p>}
 
       <div className="card">

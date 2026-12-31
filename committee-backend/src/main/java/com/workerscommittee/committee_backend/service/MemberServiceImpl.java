@@ -13,16 +13,28 @@ import com.workerscommittee.committee_backend.config.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
 
 @Service
 @RequiredArgsConstructor
@@ -185,6 +197,13 @@ public class MemberServiceImpl implements MemberService {
         return new JwtResponseDto(token);
     }
 
+    private String resolvePhotoUrl(Member member) {
+        if (member.getProfilePhotoData() != null && !member.getProfilePhotoData().isBlank()) {
+            return member.getProfilePhotoData();
+        }
+        return member.getProfilePhotoUrl();
+    }
+
     // Helper method to map Entity to DTO
     private MemberResponseDto mapToResponseDto(Member member) {
         MemberResponseDto dto = new MemberResponseDto();
@@ -197,7 +216,7 @@ public class MemberServiceImpl implements MemberService {
         dto.setRole(member.getRole());
         dto.setCommitteeRole(member.getCommitteeRole());
         dto.setPreferredLanguage(member.getPreferredLanguage());
-        dto.setProfilePhotoUrl(member.getProfilePhotoUrl());
+        dto.setProfilePhotoUrl(resolvePhotoUrl(member));
         dto.setDateOfBirth(member.getDateOfBirth());
         return dto;
     }
@@ -232,7 +251,17 @@ public class MemberServiceImpl implements MemberService {
             member.setPreferredLanguage(requestDto.getPreferredLanguage());
         }
         if (requestDto.getProfilePhotoUrl() != null) {
-            member.setProfilePhotoUrl(requestDto.getProfilePhotoUrl());
+            String url = requestDto.getProfilePhotoUrl();
+            if (url.isBlank()) {
+                member.setProfilePhotoUrl(null);
+                member.setProfilePhotoData(null);
+            } else if (url.startsWith("data:image/")) {
+                member.setProfilePhotoData(url);
+                member.setProfilePhotoUrl(null);
+            } else {
+                member.setProfilePhotoUrl(url);
+                member.setProfilePhotoData(null);
+            }
         }
         if (requestDto.getDateOfBirth() != null) {
             member.setDateOfBirth(requestDto.getDateOfBirth());
@@ -260,6 +289,49 @@ public class MemberServiceImpl implements MemberService {
             throw new RuntimeException("Photo must be smaller than 5 MB");
         }
 
+        try {
+            BufferedImage src = ImageIO.read(file.getInputStream());
+            if (src != null) {
+                int maxDim = 360;
+                double scale = Math.min(1.0, (double) maxDim / Math.max(src.getWidth(), src.getHeight()));
+                int w = Math.max(1, (int) Math.round(src.getWidth() * scale));
+                int h = Math.max(1, (int) Math.round(src.getHeight() * scale));
+                BufferedImage scaled = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+                Graphics2D g2 = scaled.createGraphics();
+                g2.setColor(Color.WHITE);
+                g2.fillRect(0, 0, w, h);
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g2.drawImage(src, 0, 0, w, h, null);
+                g2.dispose();
+
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("JPEG");
+                if (writers.hasNext()) {
+                    ImageWriter writer = writers.next();
+                    ImageWriteParam param = writer.getDefaultWriteParam();
+                    param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+                    param.setCompressionQuality(0.85f);
+                    try (ImageOutputStream ios = ImageIO.createImageOutputStream(baos)) {
+                        writer.setOutput(ios);
+                        writer.write(null, new IIOImage(scaled, null, null), param);
+                    } finally {
+                        writer.dispose();
+                    }
+                } else {
+                    ImageIO.write(scaled, "jpg", baos);
+                }
+
+                String dataUrl = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(baos.toByteArray());
+                Member member = memberRepository.findByEmployeeIdIgnoreCase(employeeId)
+                        .orElseThrow(() -> new RuntimeException("Member not found"));
+                member.setProfilePhotoData(dataUrl);
+                member.setProfilePhotoUrl(null);
+                memberRepository.save(member);
+                return dataUrl;
+            }
+        } catch (IOException ignored) {
+        }
+
         String extension = ".jpg";
         if (contentType.contains("png")) extension = ".png";
         else if (contentType.contains("gif")) extension = ".gif";
@@ -278,6 +350,7 @@ public class MemberServiceImpl implements MemberService {
             Member member = memberRepository.findByEmployeeIdIgnoreCase(employeeId)
                     .orElseThrow(() -> new RuntimeException("Member not found"));
             member.setProfilePhotoUrl(photoUrl);
+            member.setProfilePhotoData(null);
             memberRepository.save(member);
 
             return photoUrl;
@@ -297,7 +370,7 @@ public class MemberServiceImpl implements MemberService {
         dto.setRole(member.getRole());
         dto.setCommitteeRole(member.getCommitteeRole());
         dto.setPreferredLanguage(member.getPreferredLanguage());
-        dto.setProfilePhotoUrl(member.getProfilePhotoUrl());
+        dto.setProfilePhotoUrl(resolvePhotoUrl(member));
         dto.setDateOfBirth(member.getDateOfBirth());
         return dto;
     }
