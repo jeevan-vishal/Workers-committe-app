@@ -37,9 +37,23 @@ const QUICK = [
   { key: 'calculators', icon: Calculator, to: '/calculators' },
 ]
 
+const COMMITTEE_ROLES = [
+  { key: 'PRESIDENT', labelKey: 'president' },
+  { key: 'VICE_PRESIDENT', labelKey: 'vice_president' },
+  { key: 'JOINT_PRESIDENT', labelKey: 'joint_president' },
+  { key: 'SECRETARY', labelKey: 'secretary' },
+  { key: 'DEPUTY_SECRETARY', labelKey: 'deputy_secretary' },
+  { key: 'JOINT_SECRETARY', labelKey: 'joint_secretary' },
+  { key: 'TREASURER', labelKey: 'treasurer' },
+]
+
 const ROLE_BADGE = {
   PRESIDENT: 'role-president',
+  VICE_PRESIDENT: 'role-vice-president',
+  JOINT_PRESIDENT: 'role-joint-president',
   SECRETARY: 'role-secretary',
+  DEPUTY_SECRETARY: 'role-deputy-secretary',
+  JOINT_SECRETARY: 'role-joint-secretary',
   TREASURER: 'role-treasurer',
 }
 
@@ -68,24 +82,18 @@ export default function Dashboard() {
         ? t('admin_role')
         : t('member_role')
 
+  const buildOfficers = (list) =>
+    COMMITTEE_ROLES.map((r) => ({ key: r.key, label: t(r.labelKey), member: list.find((m) => m.committeeRole === r.key) || null }))
+
   useEffect(() => {
     api.getBirthdaysToday().then(setWishes).catch(() => {})
     api.getAnnouncements().then((list) => setAnnouncements(list.slice(0, 4))).catch(() => {})
     api.getDashboardSummary().then(setSummary).catch(() => {})
     api.getMembers().then((list) => {
       setMembers(list)
-      const roleLabels = [
-        { key: 'PRESIDENT', label: t('president') },
-        { key: 'SECRETARY', label: t('secretary') },
-        { key: 'TREASURER', label: t('treasurer') },
-      ]
-      setOfficers(roleLabels.map((r) => ({ ...r, member: list.find((m) => m.committeeRole === r.key) || null })))
+      setOfficers(buildOfficers(list))
     }).catch(() => {
-      setOfficers([
-        { key: 'PRESIDENT', label: t('president'), member: null },
-        { key: 'SECRETARY', label: t('secretary'), member: null },
-        { key: 'TREASURER', label: t('treasurer'), member: null },
-      ])
+      setOfficers(buildOfficers([]))
     })
   }, [])
 
@@ -128,12 +136,7 @@ export default function Dashboard() {
       setEditing({})
       const list = await api.getMembers()
       setMembers(list)
-      const roleLabels = [
-        { key: 'PRESIDENT', label: t('president') },
-        { key: 'SECRETARY', label: t('secretary') },
-        { key: 'TREASURER', label: t('treasurer') },
-      ]
-      setOfficers(roleLabels.map((r) => ({ ...r, member: list.find((m) => m.committeeRole === r.key) || null })))
+      setOfficers(buildOfficers(list))
     } catch (err) {
       alert(err.message || t('request_failed'))
     }

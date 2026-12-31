@@ -159,6 +159,7 @@ public class LoanApplicationServiceImpl implements LoanApplicationService {
                 loan.setPresidentBy(approver.getFullName());
                 loan.setPresidentAt(today);
             }
+            default -> throw new RuntimeException("This role cannot approve loan applications");
         }
 
         if (requestDto.getDecision() == LoanStatus.REJECTED) {
@@ -177,6 +178,7 @@ public class LoanApplicationServiceImpl implements LoanApplicationService {
                     loanRepository.save(loan);
                     return mapToDto(loan);
                 }
+                default -> throw new RuntimeException("This role cannot approve loan applications");
             }
             loanRepository.save(loan);
             return mapToDto(loan);
@@ -265,6 +267,7 @@ public class LoanApplicationServiceImpl implements LoanApplicationService {
             case TREASURER -> LoanStage.TREASURER;
             case SECRETARY -> LoanStage.SECRETARY;
             case PRESIDENT -> LoanStage.PRESIDENT;
+            default -> null;
         };
     }
 
@@ -273,6 +276,7 @@ public class LoanApplicationServiceImpl implements LoanApplicationService {
             case TREASURER -> "the Treasurer";
             case SECRETARY -> "the General Secretary";
             case PRESIDENT -> "the President";
+            default -> "a committee member";
         };
     }
 

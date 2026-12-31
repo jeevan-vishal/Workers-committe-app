@@ -721,7 +721,11 @@ a { color: var(--color-primary); }
 .role-admin { background: #0f766e; }
 .role-member { background: #64748b; }
 .role-president { background: #e8790a; }
+.role-vice-president { background: #f59e0b; }
+.role-joint-president { background: #d97706; }
 .role-secretary { background: #0284c7; }
+.role-deputy-secretary { background: #0891b2; }
+.role-joint-secretary { background: #2563eb; }
 .role-treasurer { background: #16a34a; }
 
 /* highlight stats banner */
