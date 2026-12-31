@@ -1154,7 +1154,7 @@ a { color: var(--color-primary); }
   .login-eyebrow { font-size: 9px; letter-spacing: .14em; color: #d8b160; font-weight: 700; margin: 0 0 8px; }
   .login-hero-copy h1 { font-size: clamp(30px, 9.5vw, 40px); line-height: 1.04; margin: 6px 0 10px; max-width: 100%; }
   .login-hero-copy h1 em { -webkit-text-stroke: 1px #d8b160; font-style: normal; letter-spacing: .02em; }
-  .login-hero-copy h1 span { width: auto; animation: none; clip-path: none; white-space: normal; }
+  .login-hero-copy h1 span { width: max-content; max-width: 100%; white-space: nowrap; }
   .login-hero-text { display: block; color: rgba(255,255,255,.82); font-size: 12.5px; line-height: 1.5; margin: 0; max-width: 100%; }
   .login-visual-footer { display: none; }
   .login-panel { min-height: calc(100svh - 320px); align-items: start; padding: 24px 20px 36px; }
