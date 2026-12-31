@@ -39,22 +39,22 @@ const QUICK = [
 
 const COMMITTEE_ROLES = [
   { key: 'PRESIDENT', labelKey: 'president' },
+  { key: 'SECRETARY', labelKey: 'secretary' },
+  { key: 'TREASURER', labelKey: 'treasurer' },
   { key: 'VICE_PRESIDENT', labelKey: 'vice_president' },
   { key: 'JOINT_PRESIDENT', labelKey: 'joint_president' },
-  { key: 'SECRETARY', labelKey: 'secretary' },
   { key: 'DEPUTY_SECRETARY', labelKey: 'deputy_secretary' },
   { key: 'JOINT_SECRETARY', labelKey: 'joint_secretary' },
-  { key: 'TREASURER', labelKey: 'treasurer' },
 ]
 
 const ROLE_BADGE = {
   PRESIDENT: 'role-president',
+  SECRETARY: 'role-secretary',
+  TREASURER: 'role-treasurer',
   VICE_PRESIDENT: 'role-vice-president',
   JOINT_PRESIDENT: 'role-joint-president',
-  SECRETARY: 'role-secretary',
   DEPUTY_SECRETARY: 'role-deputy-secretary',
   JOINT_SECRETARY: 'role-joint-secretary',
-  TREASURER: 'role-treasurer',
 }
 
 export default function Dashboard() {
